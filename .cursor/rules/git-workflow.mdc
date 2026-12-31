@@ -20,15 +20,7 @@ Do not check out a branch that another worktree already has (`git worktree list`
 
 ## Branch names
 
-`type/short-kebab-description`
-
-| Prefix | Use |
-| --- | --- |
-| `feat` | New user-facing behavior |
-| `fix` | Bug fix |
-| `chore` | Maintenance that is not a feature or fix |
-| `deps` | Dependency changes |
-| `migrate` | One-off migrations (e.g. language/tooling) |
+`type/short-kebab-description`, with the same types as Conventional Commits in `AGENTS.md` / `WORKFLOW.md`: `feat`, `fix`, `data`, `refactor`, `perf`, `style`, `docs`, `test`, `build`, `ci`, `chore`, `revert`.
 
 Examples from this repo: `feat/topbar-filters`, `fix/always-overlay`, `chore/unvendor-cursor-skills`.
 

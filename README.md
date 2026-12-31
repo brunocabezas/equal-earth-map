@@ -17,9 +17,13 @@ Work on a topic branch, not `master`. Name branches `type/short-kebab-descriptio
 | --- | --- |
 | `feat` | New user-facing behavior |
 | `fix` | Bug fix |
-| `chore` | Maintenance that is not a feature or fix |
-| `deps` | Dependency changes |
-| `migrate` | One-off migrations |
+| `data` | Dataset or content changes |
+| `refactor` | Code change with no behaviour change |
+| `perf` | Faster or lighter, same behaviour |
+| `docs` | README, AGENTS, worklog |
+| `build` | Dependencies, bundler, compile setup |
+| `ci` | GitHub Actions, deploy config |
+| `chore` | Tooling and housekeeping that fits nowhere else |
 
 Examples: `feat/topbar-filters`, `fix/always-overlay`, `chore/unvendor-cursor-skills`.
 
@@ -30,7 +34,13 @@ Two worktrees exist so two agents can work on the same repo without sharing a di
 
 Each session stays in the workspace it was opened in, on its own branch. Git will not check out the same branch in both worktrees.
 
-Cursor agents pick this up from `.cursor/rules/git-workflow.mdc` in every session.
+Cursor agents pick this up from `.cursor/rules/git-workflow.mdc` in every session. Shared project rules live in [`AGENTS.md`](AGENTS.md).
+
+Enable the commit hooks once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
 
 ## Run locally
 

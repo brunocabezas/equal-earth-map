@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Rejects commit messages that don't follow dev-guidelines WORKFLOW.md §2 (Conventional Commits).
+# Enable once per clone:  git config core.hooksPath .githooks
+set -euo pipefail
+
+msg_file="$1"
+subject=$(grep -v '^#' "$msg_file" | head -n1)
+
+# Let git's own generated messages through.
+if [[ "$subject" =~ ^(Merge|Revert\ \"|fixup!|squash!|amend!) ]]; then
+  exit 0
+fi
+
+types='feat|fix|data|refactor|perf|style|docs|test|build|ci|chore|revert'
+pattern="^($types)(\([a-z0-9][a-z0-9._/-]*\))?!?: [^A-Z].*[^.]$"
+
+fail() {
+  echo "commit-msg: $1" >&2
+  echo "  got:      $subject" >&2
+  echo "  expected: <type>(<scope>): <imperative subject, lowercase, no period>" >&2
+  echo "  types:    ${types//|/, }" >&2
+  echo "  see WORKFLOW.md §2 in dev-guidelines" >&2
+  exit 1
+}
+
+[[ "$subject" =~ $pattern ]] || fail "subject is not in Conventional Commits format"
+(( ${#subject} <= 72 )) || fail "subject is ${#subject} characters (max 72)"
+
+second=$(grep -v '^#' "$msg_file" | sed -n '2p')
+[[ -z "$second" ]] || fail "leave a blank line between the subject and the body"
+
+exit 0

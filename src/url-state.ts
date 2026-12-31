@@ -40,10 +40,6 @@ function isAtlasCenterName(value: string): value is AtlasCenterName {
   return value === "africa" || value === "americas" || value === "pacific";
 }
 
-function isAtlasCompareMode(value: string): value is CompareMode {
-  return value === "hover" || value === "always" || value === "off";
-}
-
 function defaultAtlasLocale(): AtlasLocaleId {
   return "en";
 }
@@ -105,7 +101,7 @@ function parseAtlasUrl(search: string): AtlasUrlView {
   const lang = params.get("lang");
   return {
     country: params.get("country"),
-    compareMode: compare && isAtlasCompareMode(compare) ? compare : defaultAtlasCompareMode(),
+    compareMode: compare === "off" ? "off" : defaultAtlasCompareMode(),
     center: centerLon,
     layers,
     about: atlasAboutOpen(params),

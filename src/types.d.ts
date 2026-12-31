@@ -80,7 +80,6 @@ interface AtlasMessages {
   layers: string;
   closeLayers: string;
   mapLayers: string;
-  layerCountries: string;
   layerLakes: string;
   layerRivers: string;
   layerCities: string;
@@ -89,7 +88,6 @@ interface AtlasMessages {
   layerMore: string;
   moreMapLayers: string;
   centerMap: string;
-  countriesAlwaysOn: string;
   about: string;
   atlasView: string;
   loading: string;
@@ -145,6 +143,11 @@ interface AtlasMessages {
   equalEarthTrue: string;
   wouldAppear: string;
   equatorAgree: string;
+  countryExplainOn: string;
+  countryExplainOff: string;
+  countryExplainSame: string;
+  looksSmaller: string;
+  looksLarger: string;
   trueArea: string;
   looksMercator: string;
   difference: string;

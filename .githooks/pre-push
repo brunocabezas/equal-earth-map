@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Refuses to push to, or delete, master: changes reach it through a pull request (dev-guidelines WORKFLOW.md §3).
+# Enable once per clone:  git config core.hooksPath .githooks
+set -euo pipefail
+
+# Git passes one line per ref: <local ref> <local sha> <remote ref> <remote sha>
+while read -r _ _ remote_ref _; do
+  if [[ "$remote_ref" == "refs/heads/master" ]]; then
+    echo "pre-push: master only changes through a pull request. Push a <type>/<slug> branch instead." >&2
+    exit 1
+  fi
+done
+
+exit 0

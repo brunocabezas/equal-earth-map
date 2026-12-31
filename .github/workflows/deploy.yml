@@ -1,8 +1,11 @@
-name: Deploy pages
+name: Deploy
 
+# A push or a merge never deploys. Publishing a GitHub release (tag vX.Y.Z on
+# master) deploys to production. A manual run redeploys a version tag.
+# GitHub Pages has one production URL, so a branch cannot get its own preview.
 on:
-  push:
-    branches: [master]
+  release:
+    types: [released]
   workflow_dispatch:
 
 permissions:
@@ -12,7 +15,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -22,10 +25,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require a version tag on master
+        run: |
+          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
+            echo "::error::GitHub Pages has one production URL. Deploy a vX.Y.Z tag, not a branch."
+            exit 1
+          fi
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$GITHUB_REF_NAME is not a version tag (vX.Y.Z)"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/master; then
+            echo "::error::$GITHUB_REF_NAME is not on master"
+            exit 1
+          fi
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: "1.1.45"
       - run: bun install --frozen-lockfile
+      - run: bun run check
       - run: bun run build
       - name: Stamp the commit this deploy is built from
         run: |

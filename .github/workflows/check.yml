@@ -1,0 +1,25 @@
+name: Check
+
+# Every push to every branch. Nothing is deployed from here: see deploy.yml.
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.1.45"
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run build

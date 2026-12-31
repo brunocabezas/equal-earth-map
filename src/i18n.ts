@@ -169,8 +169,8 @@ const EN: AtlasMessages = {
 };
 
 const ES: AtlasMessages = {
-  metaTitle: "Proyección Equal Earth — Atlas mundial interactivo a tamaño real",
-  metaDescription: "Atlas interactivo en proyección Equal Earth: un mapa mundial de tamaño real e igual área, a diferencia de Mercator. Mira el tamaño real de África, busca en el mapa y descarga mapas de pared.",
+  metaTitle: "Proyección Equal Earth — Atlas mundial a tamaño real",
+  metaDescription: "Atlas Equal Earth: mapa mundial de tamaño real, a diferencia de Mercator. Mira el tamaño real de África y busca países.",
   ogImageAlt: "Mapa político mundial en proyección Equal Earth con el tamaño real de los países, a diferencia de Mercator",
   selectedTitle: "{name} — Equal Earth Map",
   jsonLdAppDescription: "Atlas interactivo en proyección Equal Earth. Mapa mundial de tamaño real e igual área, a diferencia de Mercator, más vectores de Natural Earth y mapas de pared descargables.",
@@ -326,8 +326,8 @@ const ES: AtlasMessages = {
 };
 
 const FR: AtlasMessages = {
-  metaTitle: "Projection Equal Earth — Atlas mondial interactif à taille réelle",
-  metaDescription: "Atlas interactif en projection Equal Earth : une carte mondiale à taille réelle, équivalente, contrairement à Mercator. Voyez la taille réelle de l’Afrique, cherchez sur la carte, téléchargez des cartes murales.",
+  metaTitle: "Projection Equal Earth — Atlas mondial à taille réelle",
+  metaDescription: "Atlas Equal Earth : carte mondiale à taille réelle, contrairement à Mercator. Voyez l’Afrique à taille réelle et cherchez un pays.",
   ogImageAlt: "Carte politique mondiale en projection Equal Earth avec la taille réelle des pays, contrairement à Mercator",
   selectedTitle: "{name} — Equal Earth Map",
   jsonLdAppDescription: "Atlas interactif en projection Equal Earth. Carte mondiale à taille réelle, équivalente, contrairement à Mercator, plus les vecteurs Natural Earth et des cartes murales téléchargeables.",
@@ -483,8 +483,8 @@ const FR: AtlasMessages = {
 };
 
 const PT: AtlasMessages = {
-  metaTitle: "Projeção Equal Earth — Atlas mundial interativo em tamanho real",
-  metaDescription: "Atlas interativo na projeção Equal Earth: um mapa-múndi em tamanho real de áreas iguais, ao contrário de Mercator. Veja o tamanho real da África, pesquise o mapa e baixe mapas de parede.",
+  metaTitle: "Projeção Equal Earth — Atlas mundial em tamanho real",
+  metaDescription: "Atlas Equal Earth: mapa-múndi em tamanho real, ao contrário de Mercator. Veja a África em tamanho real e pesquise o mapa.",
   ogImageAlt: "Mapa político mundial na projeção Equal Earth com o tamanho real dos países, ao contrário de Mercator",
   selectedTitle: "{name} — Equal Earth Map",
   jsonLdAppDescription: "Atlas interativo na projeção Equal Earth. Mapa-múndi em tamanho real de áreas iguais, ao contrário de Mercator, além de vetores Natural Earth e mapas de parede para download.",
@@ -798,7 +798,7 @@ const AR: AtlasMessages = {
 
 const ZH: AtlasMessages = {
   metaTitle: "Equal Earth 投影 — 真实面积互动世界地图集",
-  metaDescription: "Equal Earth 投影互动地图集：等积真实面积世界地图，不同于墨卡托。查看非洲真实大小，搜索地图并下载墙图。",
+  metaDescription: "Equal Earth 投影互动地图集：这是等积真实面积世界地图，国家大小不同于墨卡托投影。查看非洲的真实大小，搜索国家和城市，比较各国面积，并下载政治墙图与自然墙图。适合对照常见的墨卡托世界地图，看清陆地的真实比例差异。",
   ogImageAlt: "Equal Earth 投影政治世界地图，国家面积真实，不同于墨卡托",
   selectedTitle: "{name} — Equal Earth Map",
   jsonLdAppDescription: "Equal Earth 投影互动地图集。等积真实面积世界地图，不同于墨卡托，并含 Natural Earth 矢量与可下载墙图。",
@@ -955,7 +955,7 @@ const ZH: AtlasMessages = {
 
 const RU: AtlasMessages = {
   metaTitle: "Проекция Equal Earth — интерактивный атлас истинного размера",
-  metaDescription: "Интерактивный атлас в проекции Equal Earth: равновеликая карта мира истинного размера, в отличие от Меркатора. Смотрите реальный размер Африки, ищите на карте, скачивайте настенные карты.",
+  metaDescription: "Атлас Equal Earth: равновеликая карта мира, в отличие от Меркатора. Смотрите истинный размер Африки и ищите страны.",
   ogImageAlt: "Политическая карта мира в проекции Equal Earth с истинными размерами стран, в отличие от Меркатора",
   selectedTitle: "{name} — Equal Earth Map",
   jsonLdAppDescription: "Интерактивный атлас в проекции Equal Earth. Равновеликая карта мира истинного размера, в отличие от Меркатора, плюс векторы Natural Earth и настенные карты для скачивания.",

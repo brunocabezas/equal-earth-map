@@ -5,6 +5,14 @@
     return el as T;
   }
 
+  const DATA_TIMEOUT_MS = 15000;
+
+  async function fetchJson<T>(url: string): Promise<T> {
+    const response = await fetch(url, { signal: AbortSignal.timeout(DATA_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`${url} ${response.status}`);
+    return await response.json() as T;
+  }
+
   function focusOverlayControl(el: HTMLElement | null) {
     if (!el) return;
     const apply = () => {
@@ -380,9 +388,9 @@
     if (atlasLoading) return;
     atlasLoading = true;
 
-    const countriesPreviewPromise = d3.json<CountriesTopology>("data/countries-preview.json");
-    const countriesPromise = d3.json<CountriesTopology>("data/countries-50m.json");
-    const placesPromise = d3.json<Place[]>("data/places.json");
+    const countriesPreviewPromise = fetchJson<CountriesTopology>("data/countries-preview.json");
+    const countriesPromise = fetchJson<CountriesTopology>("data/countries-50m.json");
+    const placesPromise = fetchJson<Place[]>("data/places.json");
 
     const stage = requireElement("atlas-stage");
     const mapCanvas = requireElement<HTMLCanvasElement>("atlas-map");
@@ -1426,6 +1434,7 @@
       state.lang = view.lang ?? defaultAtlasLocale();
       if (state.lang !== currentAtlasLocale()) applyAtlasLocale(state.lang);
       Object.assign(state.layers, view.layers);
+      ensureWater();
       syncSettingsChrome();
       syncProjectionUI();
       const resolved = view.country
@@ -1706,6 +1715,7 @@
         const layer = input.dataset.layer;
         if (!isLayerName(layer)) return;
         state.layers[layer] = input.checked;
+        ensureWater();
         bake(currentTransform);
         drawOverlay();
         syncLocation("replace");
@@ -1778,24 +1788,37 @@
       document.fonts.ready.then(() => drawOverlay());
     }
 
+    let waterRequested = false;
+
     async function loadWater() {
+      if (waterRequested) return;
+      waterRequested = true;
       try {
         const [lakesGeo, riversGeo] = await Promise.all([
-          d3.json<LakeCollection>("data/lakes-50m.geojson"),
-          d3.json<RiverCollection>("data/rivers-50m.geojson")
+          fetchJson<LakeCollection>("data/lakes-50m.geojson"),
+          fetchJson<RiverCollection>("data/rivers-50m.geojson")
         ]);
-        if (!lakesGeo || !riversGeo) return;
+        if (!lakesGeo || !riversGeo) {
+          waterRequested = false;
+          return;
+        }
         lakes = lakesGeo.features.filter((d: LakeFeature) => d.properties.scalerank <= 2);
         rivers = riversGeo.features.filter((d: RiverFeature) => d.properties.featurecla !== "Lake Centerline");
         rebuildPaths();
         bake(currentTransform);
         drawOverlay();
       } catch {
+        waterRequested = false;
         // Countries already painted; lakes and rivers stay empty.
       }
     }
 
-    void loadWater();
+    function ensureWater() {
+      if (!state.layers.lakes && !state.layers.rivers) return;
+      void loadWater();
+    }
+
+    ensureWater();
     void countriesPromise.then((full) => {
       if (!full?.objects.countries) return;
       countries = topojson.feature(full, full.objects.countries) as CountryCollection;

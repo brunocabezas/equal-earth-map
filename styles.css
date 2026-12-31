@@ -2066,6 +2066,10 @@ body:has(#about[open]) .map-chrome {
     font-size: var(--type-ui);
   }
 
+  .info-panel .legend-lead {
+    max-width: none;
+  }
+
   .legend-lead-wide { display: inline; }
   .legend-lead-compact { display: none; }
 

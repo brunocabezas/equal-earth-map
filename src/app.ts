@@ -1242,8 +1242,15 @@
       const legend = document.getElementById("overlay-legend");
       const home = document.getElementById("legend-home");
       if (!legend || !home) return;
-      const target = info.hidden ? home : info;
+      const overlay = overlayMode();
+      const showRestore = state.projections.mercator && state.compareMode === "off";
+      const placeOpen = !info.hidden;
+      // Fold the decoder into the place card only while comparison is on.
+      // With stripes off, the card already explains size; the rest chip stays at home.
+      const foldIntoCard = placeOpen && overlay;
+      const target = foldIntoCard ? info : home;
       if (legend.parentElement !== target) target.append(legend);
+      legend.hidden = foldIntoCard ? false : !(overlay || (showRestore && !placeOpen));
     }
 
     function hidePlace() {
@@ -1662,7 +1669,6 @@
       const legendCompare = document.getElementById("legend-compare");
       const legendRestore = document.getElementById("legend-restore");
       const showRestore = state.projections.mercator && state.compareMode === "off";
-      if (legend) legend.hidden = !(overlay || showRestore);
       if (legendCompare) legendCompare.hidden = !overlay;
       if (legendRestore) legendRestore.hidden = !showRestore;
       dockLegend();

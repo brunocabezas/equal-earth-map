@@ -45,7 +45,7 @@ That installs D3 and TopoJSON from npm, copies their minified files into `vendor
 
 ## Version in About
 
-GitHub Pages writes the deployed commit into `version.js` when it publishes the site. About shows that hash, so it matches the commit GitHub actually shipped.
+GitHub Pages writes the deployed commit into `version.js` when a release publishes the site. About shows that hash, so it matches the commit GitHub actually shipped. A push to `master` does not deploy.
 
 Locally it shows `local`. There is no git hook.
 

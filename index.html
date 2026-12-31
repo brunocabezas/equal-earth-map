@@ -349,6 +349,30 @@
       </div>
     </header>
 
+    <noscript>
+      <style>
+        html, body { overflow: auto; height: auto; }
+        #atlas-status, #atlas-stage, .map-chrome, .skip-link, .bar-end { display: none !important; }
+        main { display: none; }
+      </style>
+      <article class="noscript-fallback">
+        <h2>This atlas needs JavaScript</h2>
+        <p>The interactive Equal Earth map is drawn in the browser. Turn on JavaScript to pan, zoom, and search. The notes and wall maps below still work.</p>
+        <p>Filled countries are true size. Coral stripes show how large they look on Mercator.</p>
+        <p>This is an interactive atlas. The map uses the Equal Earth projection, not Mercator.</p>
+        <p>Mercator is the usual web map method from 1569. It stretches land near the poles so compass directions stay straight. Greenland looks similar in size to Africa on those maps. Africa is about 14 times larger.</p>
+        <p>An equal-area projection is a flat map that keeps true relative size. No flat map can show the Earth without a trade. Mercator keeps compass direction and loses size. Gall–Peters keeps size and stretches continent shapes. Equal Earth keeps true size with more familiar shapes.</p>
+        <p>In September 2026, the UN General Assembly adopted Correct the Map. The resolution is a request, not a law. Togo and the African Union led the campaign. It asks schools, governments, and tech companies to use equal-area maps such as Equal Earth.</p>
+        <p>The recorded vote on 4 September 2026 was 164 in favor, 1 against (United States), and 6 abstentions (Estonia, Georgia, Lithuania, Moldova, Serbia, and Ukraine). <a href="https://news.un.org/en/story/2026/09/1168284">UN News report on the vote</a>.</p>
+        <p>The globe is Natural Earth 1:50 million vectors drawn in Equal Earth. The original wall maps are available as downloads:</p>
+        <p class="noscript-downloads">
+          <a href="maps/political.jpg" download="Equal-Earth-political-wall-map.jpg">Political wall map</a>
+          <a href="maps/physical.jpg" download="Equal-Earth-physical-wall-map.jpg">Physical wall map</a>
+        </p>
+        <p>Political map: Tom Patterson, public domain. Physical map: BMZ German edition based on Equal Earth / Natural Earth.</p>
+      </article>
+    </noscript>
+
     <main>
       <section id="atlas-view" class="view is-visible" aria-label="Interactive Equal Earth atlas" data-i18n-aria="atlasView">
         <div id="atlas-stage" tabindex="0" aria-label="Interactive Equal Earth map. Search for a country, or focus the map: arrow keys pan, Enter selects the country in the center, plus and minus zoom, Escape clears the selection or leaves the map." data-i18n-aria="stageAriaPlain">

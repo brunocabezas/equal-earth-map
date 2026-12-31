@@ -161,6 +161,43 @@ html, body {
   white-space: nowrap;
 }
 
+.noscript-fallback {
+  max-width: 40rem;
+  margin: 16px auto 24px;
+  padding: 16px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left));
+  color: var(--ink);
+  background: var(--panel);
+}
+
+.noscript-fallback h2 {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.noscript-fallback p {
+  margin: 0 0 12px;
+  max-width: 62ch;
+}
+
+.noscript-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.noscript-downloads a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--cream);
+  text-decoration: none;
+}
+
 .icon {
   display: block;
   width: 16px;

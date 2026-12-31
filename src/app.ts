@@ -30,10 +30,6 @@
     return value === "in" || value === "out" || value === "home";
   }
 
-  function isCompareMode(value: string | undefined): value is CompareMode {
-    return value === "hover" || value === "always" || value === "off";
-  }
-
   function hasPath<T extends { path2d: Path2D | null }>(item: T): item is T & { path2d: Path2D } {
     return item.path2d !== null;
   }
@@ -106,11 +102,6 @@
   }
 
   function syncSettingsChrome() {
-    document.querySelectorAll<HTMLElement>("[data-compare]").forEach((node) => {
-      const on = node.dataset.compare === state.compareMode;
-      node.classList.toggle("is-active", on);
-      node.setAttribute("aria-checked", String(on));
-    });
     document.querySelectorAll<HTMLElement>("[data-center]").forEach((node) => {
       node.classList.toggle("is-active", Number(node.dataset.center) === state.center);
     });
@@ -152,7 +143,7 @@
 
   let atlasReady = false;
   let atlasLoading = false;
-  let atlas: { resize: () => void; dismissSelection: () => boolean } | null = null;
+  let atlas: { resize: () => void; dismissSelection: () => boolean; applyCompareMode: (mode: CompareMode) => void } | null = null;
 
   const atlasView = requireElement("atlas-view");
   const about = requireElement<HTMLDialogElement>("about");
@@ -268,6 +259,16 @@
     if (ratio > 1) return t("largerMercator", { n: formatFactor(ratio) });
     if (ratio < 1) return t("smallerMercator", { n: formatFactor(1 / ratio) });
     return "1.00×";
+  }
+
+  function sizeNote(ratio: number | null | undefined) {
+    if (ratio == null || !Number.isFinite(ratio) || ratio <= 0) return null;
+    const note = ratio > 1
+      ? t("looksLarger", { n: formatFactor(ratio) })
+      : ratio < 1
+        ? t("looksSmaller", { n: formatFactor(1 / ratio) })
+        : null;
+    return note ? note.replace(/(\d(?:\.\d+)?)×/g, "$1\u2060×") : null;
   }
 
   function inflationMeasure(ratio: number | null | undefined) {
@@ -1334,36 +1335,17 @@
       info.classList.remove("is-city");
       requireElement("info-title").textContent = feature.properties.name;
       const comparing = overlayMode();
-      const hasOutline = apparentScaleFor(feature.properties.name) > 0;
-      const compact = isCompactView();
-      const inflation = formatInflation(stats.ratio);
       const meta = requireElement("info-meta");
       const area = requireElement("info-area");
-      if (compact) {
-        meta.textContent = "";
-        if (inflation && stats.ratio) {
-          area.textContent = "";
-        } else if (comparing && hasOutline) {
-          area.textContent = t("compactOutline");
-        } else if (comparing) {
-          area.textContent = t("equatorBarely");
-        } else {
-          area.textContent = inflation
-            ? t("wouldAppear", { note: inflation })
-            : t("equatorAgree");
-        }
-      } else if (comparing && hasOutline) {
-        meta.textContent = "";
-        area.textContent = "";
-      } else if (comparing) {
-        meta.textContent = t("equatorBarely");
-        area.textContent = t("equatorNoOutline");
+      const name = feature.properties.name;
+      const note = sizeNote(stats.ratio);
+      meta.textContent = "";
+      if (note) {
+        area.textContent = comparing
+          ? t("countryExplainOn", { name, note })
+          : t("countryExplainOff", { name, note });
       } else {
-        meta.textContent = t("equalEarthTrue");
-        const inflationNote = formatInflation(stats.ratio);
-        area.textContent = inflationNote
-          ? t("wouldAppear", { note: inflationNote })
-          : t("equatorAgree");
+        area.textContent = t("countryExplainSame", { name });
       }
 
       const rows: MeasureRow[] = [{
@@ -1667,16 +1649,6 @@
 
     function syncProjectionUI() {
       const overlay = overlayMode();
-      const hint = document.getElementById("proj-hint");
-      if (hint) {
-        hint.textContent = state.compareMode === "always"
-          ? t("hintAlways")
-          : state.compareMode === "off"
-            ? t("hintOff")
-          : inspectOnTap()
-            ? t("hintTap")
-            : t("hintHover");
-      }
       const legend = document.getElementById("overlay-legend");
       const legendCompare = document.getElementById("legend-compare");
       const legendRestore = document.getElementById("legend-restore");
@@ -1687,20 +1659,9 @@
       dockLegend();
       const mercatorToggle = document.getElementById("mercator-toggle");
       if (mercatorToggle) {
-        const compareOff = state.compareMode === "off";
-        mercatorToggle.classList.toggle("is-compare-off", compareOff);
-        mercatorToggle.setAttribute(
-          "aria-label",
-          compareOff
-            ? t("mercatorAriaHidden")
-            : t("mercatorAria")
-        );
+        const compareOn = state.compareMode !== "off";
+        mercatorToggle.setAttribute("aria-checked", String(compareOn));
       }
-      document.querySelectorAll<HTMLElement>("[data-compare]").forEach((node) => {
-        const on = node.dataset.compare === state.compareMode;
-        node.classList.toggle("is-active", on);
-        node.setAttribute("aria-checked", String(on));
-      });
       stage.setAttribute(
         "aria-label",
         overlay
@@ -1729,15 +1690,6 @@
 
     requireElement("legend-restore-action").addEventListener("click", () => {
       applyCompareMode("always");
-    });
-
-    document.querySelectorAll<HTMLElement>("[data-compare]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const mode = button.dataset.compare;
-        if (!isCompareMode(mode)) return;
-        applyCompareMode(mode);
-        closeSheets(true);
-      });
     });
 
     document.querySelectorAll<HTMLElement>("[data-center]").forEach((button) => {
@@ -1795,7 +1747,7 @@
       if (!isCompactView()) closeSearch();
     }
 
-    atlas = { resize: () => layout(), dismissSelection };
+    atlas = { resize: () => layout(), dismissSelection, applyCompareMode };
     syncProjectionUI();
     onAtlasLocaleChange(() => {
       syncProjectionUI();
@@ -1934,7 +1886,7 @@
     return [
       document.querySelector(".skip-link"),
       document.querySelector(".brand"),
-      document.querySelector(".bar-menu:not(.bar-menu-end)"),
+      document.getElementById("mercator-toggle"),
       document.getElementById("search-toggle"),
       document.getElementById("search-panel"),
       document.getElementById("about-open"),
@@ -1985,7 +1937,7 @@
         setSheetInert(true, sheet);
       }
       const current = sheet.querySelector<HTMLElement>("[role='menuitemradio'][aria-checked='true']");
-      const fallback = sheet.querySelector<HTMLElement>(".sheet-close, [data-compare], [data-lang]");
+      const fallback = sheet.querySelector<HTMLElement>(".sheet-close, [data-lang]");
       focusOverlayControl(current ?? fallback);
     }
   }
@@ -2018,7 +1970,6 @@
     });
   }
 
-  bindRadioMenu("mercator-menu");
   bindRadioMenu("lang-menu");
 
   requireElement("mercator-toggle").addEventListener("pointerdown", (event) => {
@@ -2026,7 +1977,9 @@
   });
   requireElement("mercator-toggle").addEventListener("click", (event) => {
     event.stopPropagation();
-    toggleSheet("mercator-menu", { modal: isCompactView() });
+    closeSheets();
+    closeSearch();
+    atlas?.applyCompareMode(state.compareMode === "off" ? "always" : "off");
   });
   requireElement("lang-toggle").addEventListener("pointerdown", (event) => {
     event.stopPropagation();

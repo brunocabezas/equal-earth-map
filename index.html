@@ -227,32 +227,10 @@
         </div>
       </a>
       <div class="bar-end">
-        <div class="bar-menu">
-          <div class="bar-seg">
-            <button type="button" class="bar-btn" id="mercator-toggle" aria-label="How Mercator stretches countries" aria-expanded="false" aria-controls="mercator-menu" aria-haspopup="menu" data-i18n-aria="mercatorAria">
-              <span class="label-full label-compare-on" data-i18n="mercatorSize">How Mercator stretches</span>
-              <span class="label-short label-compare-on" data-i18n="mercatorShort">Mercator stretch</span>
-              <span class="label-compact label-compare-on" data-i18n="mercatorCompact">Mercator</span>
-              <span class="label-full label-compare-off" data-i18n="mercatorOff">Stripes off</span>
-              <span class="label-short label-compare-off" data-i18n="mercatorOffShort">Stripes off</span>
-              <span class="label-compact label-compare-off" data-i18n="mercatorOffCompact">Off</span>
-              <svg class="icon chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.25 8 10.25 12 6.25" /></svg>
-            </button>
-          </div>
-          <div class="sheet sheet-menu" id="mercator-menu">
-            <div class="panel">
-              <div role="menu" aria-label="When to show Mercator stretch" data-i18n-aria="mercatorMenu">
-                <button type="button" class="menu-item is-active" role="menuitemradio" data-compare="always" aria-checked="true" data-i18n="compareAlways">Every country</button>
-                <button type="button" class="menu-item" role="menuitemradio" data-compare="hover" aria-checked="false">
-                  <span class="compare-hover" data-i18n="compareHover">When I point</span>
-                  <span class="compare-tap" data-i18n="compareTap">When I tap</span>
-                </button>
-                <button type="button" class="menu-item" role="menuitemradio" data-compare="off" aria-checked="false" data-i18n="compareHide">Hide comparison</button>
-              </div>
-              <p class="panel-note" id="proj-hint" data-i18n="hintAlways">Coral stripes show how large countries look on Mercator.</p>
-            </div>
-          </div>
-        </div>
+        <button type="button" class="mercator-toggle" id="mercator-toggle" role="switch" aria-checked="true" aria-label="Mercator comparison" data-i18n-aria="mercatorAria">
+          <span data-i18n="mercatorCompact">Mercator</span>
+          <span class="mercator-switch" aria-hidden="true"></span>
+        </button>
         <button type="button" class="bar-action search-toggle" id="search-toggle" aria-label="Search" aria-expanded="false" aria-controls="search-panel" data-i18n-aria="search">
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
             <circle cx="7" cy="7" r="4.25" />
@@ -287,27 +265,14 @@
                   <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
                 </button>
               </div>
-              <fieldset class="layer-set layer-main">
+              <fieldset class="layer-set">
                 <legend class="sr-only" data-i18n="mapLayers">Map layers</legend>
-                <p class="layer-locked">
-                  <span data-i18n="layerCountries">Countries</span>
-                  <span class="layer-locked-meta" data-i18n="countriesAlwaysOn">Always on</span>
-                </p>
                 <label class="check"><input type="checkbox" data-layer="cities" /> <span data-i18n="layerCities">Cities</span></label>
                 <label class="check"><input type="checkbox" data-layer="labels" /> <span data-i18n="layerLabels">Labels</span></label>
+                <label class="check"><input type="checkbox" data-layer="lakes" /> <span data-i18n="layerLakes">Lakes</span></label>
+                <label class="check"><input type="checkbox" data-layer="rivers" /> <span data-i18n="layerRivers">Rivers</span></label>
+                <label class="check"><input type="checkbox" data-layer="graticule" /> <span data-i18n="layerGraticule">Lat/long grid</span></label>
               </fieldset>
-              <details class="layer-more">
-                <summary>
-                  <span data-i18n="layerMore">More layers</span>
-                  <svg class="icon chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.25 8 10.25 12 6.25" /></svg>
-                </summary>
-                <fieldset class="layer-set">
-                  <legend class="sr-only" data-i18n="moreMapLayers">More map layers</legend>
-                  <label class="check"><input type="checkbox" data-layer="lakes" /> <span data-i18n="layerLakes">Lakes</span></label>
-                  <label class="check"><input type="checkbox" data-layer="rivers" /> <span data-i18n="layerRivers">Rivers</span></label>
-                  <label class="check"><input type="checkbox" data-layer="graticule" /> <span data-i18n="layerGraticule">Lat/long grid</span></label>
-                </fieldset>
-              </details>
               <div class="center-in-layers-block">
                 <p class="center-in-layers-label" id="layers-center-label" data-i18n="centerMap">Center map</p>
                 <div class="center-in-layers" role="group" aria-labelledby="layers-center-label">
@@ -367,8 +332,8 @@
             </button>
             <h2 id="info-title" tabindex="-1"></h2>
             <p id="info-meta"></p>
-            <dl id="info-measures" hidden></dl>
             <p id="info-area"></p>
+            <dl id="info-measures" hidden></dl>
           </div>
         </div>
         <div class="map-chrome bottom-left" id="legend-home">

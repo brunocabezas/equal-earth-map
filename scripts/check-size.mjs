@@ -10,10 +10,10 @@ const KB = 1024;
 const LIMITS = {
   html: 30 * KB,
   css: 25 * KB,
-  // App, i18n, D3, and TopoJSON sit over the 60 KB JS budget; see AGENTS.md.
-  js: 90 * KB,
+  // App, one language, D3, and TopoJSON sit over the 60 KB JS budget; see AGENTS.md.
+  js: 75 * KB,
   fonts: 85 * KB,
-  data: 330 * KB,
+  data: 300 * KB,
 };
 
 function htmlPages(dir = ROOT, prefix = "") {
@@ -41,8 +41,9 @@ const JS = [
   "vendor/topojson.min.js",
   "version.js",
 ];
+const LOCALES = ["en", "es", "fr", "pt", "ar", "zh", "ru"].map((id) => `dist/i18n/${id}.js`);
 const FONTS = ["fonts/source-sans-3-latin.woff2", "fonts/source-serif-4-latin.woff2"];
-const DATA = ["data/countries-preview.json", "data/countries-50m.json", "data/places.json"];
+const DATA = ["data/countries-preview.json", "data/countries-50m.json"];
 
 const size = (file) => gzipSync(fs.readFileSync(path.join(ROOT, file))).length;
 const kb = (n) => `${(n / KB).toFixed(1)} KB`;
@@ -51,13 +52,14 @@ const check = (name, bytes, limit) => {
   if (bytes > limit) problems.push(`${name}: ${kb(bytes)}, the limit is ${kb(limit)}`);
 };
 
-for (const file of [...HTML, ...CSS, ...JS, ...FONTS, ...DATA]) {
+for (const file of [...HTML, ...CSS, ...JS, ...LOCALES, ...FONTS, ...DATA]) {
   if (!fs.existsSync(path.join(ROOT, file))) throw new Error(`${file} is missing: run bun run build first`);
 }
 
 for (const file of HTML) check(file, size(file), LIMITS.html);
 const css = CSS.reduce((n, file) => n + size(file), 0);
-const js = JS.reduce((n, file) => n + size(file), 0);
+const locale = Math.max(...LOCALES.map(size));
+const js = JS.reduce((n, file) => n + size(file), 0) + locale;
 const fonts = FONTS.reduce((n, file) => n + size(file), 0);
 const data = DATA.reduce((n, file) => n + size(file), 0);
 check("CSS, total", css, LIMITS.css);

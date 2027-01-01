@@ -678,7 +678,6 @@
 
     const countriesPreviewPromise = fetchJson<CountriesTopology>("/data/countries-preview.json");
     const countriesPromise = fetchJson<CountriesTopology>("/data/countries-50m.json");
-    const placesPromise = fetchJson<Place[]>("/data/places.json");
 
     const stage = requireElement("atlas-stage");
     const mapCanvas = requireElement<HTMLCanvasElement>("atlas-map");
@@ -2309,6 +2308,7 @@
       if (state.lang !== currentAtlasLocale()) applyAtlasLocale(state.lang);
       Object.assign(state.layers, view.layers);
       ensureWater();
+      ensurePlaces();
       syncSettingsChrome();
       syncProjectionUI();
       const resolved = view.country
@@ -2583,9 +2583,11 @@
 
     searchInput.addEventListener("input", () => {
       closeSheets();
+      loadPlaces();
       search(searchInput.value);
     });
     const openResults = () => {
+      loadPlaces();
       if (!quietSearchFocus && results.hidden) search(searchInput.value);
     };
     searchInput.addEventListener("focus", openResults);
@@ -2981,6 +2983,7 @@
         if (!isLayerName(layer)) return;
         state.layers[layer] = input.checked;
         ensureWater();
+        ensurePlaces();
         requestPaint();
         syncLocation("replace");
       });
@@ -3058,6 +3061,37 @@
     }
 
     let waterRequested = false;
+    let placesRequested = false;
+
+    function loadPlaces() {
+      if (placesRequested) return;
+      placesRequested = true;
+      void fetchJson<Place[]>("/data/places.json")
+        .then((loaded) => {
+          if (!isPlaceList(loaded)) return;
+          placeList = loaded;
+          citySource = placeList.filter((place) => place.capital || place.rank <= 3 || place.pop >= 1e6);
+          for (const set of [shapes, ...shapeSets.values()]) set.places = undefined;
+          requestPaint({ map: false });
+          const panel = document.getElementById("search-panel");
+          if (
+            panel?.classList.contains("is-open") ||
+            document.activeElement === searchInput ||
+            Boolean(searchInput.value) ||
+            !results.hidden
+          ) {
+            search(searchInput.value);
+          }
+        })
+        .catch(() => {
+          placesRequested = false;
+        });
+    }
+
+    function ensurePlaces() {
+      if (!state.layers.cities && !state.layers.labels) return;
+      loadPlaces();
+    }
 
     async function loadWater() {
       if (waterRequested) return;
@@ -3090,6 +3124,7 @@
     }
 
     ensureWater();
+    ensurePlaces();
     void countriesPromise
       .then(async (full) => {
         if (!full?.objects.countries) return;
@@ -3105,17 +3140,6 @@
       })
       .catch(() => {
         // Preview land is already on screen.
-      });
-    void placesPromise
-      .then((loaded) => {
-        if (!isPlaceList(loaded)) return;
-        placeList = loaded;
-        citySource = placeList.filter((place) => place.capital || place.rank <= 3 || place.pop >= 1e6);
-        for (const set of [shapes, ...shapeSets.values()]) set.places = undefined;
-        requestPaint({ map: false });
-      })
-      .catch(() => {
-        // Countries already painted; city dots and city search stay empty.
       });
     atlasLoading = false;
   }

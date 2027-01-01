@@ -2026,19 +2026,12 @@
       svg.setAttribute("class", "icon");
       svg.setAttribute("viewBox", "0 0 16 16");
       svg.setAttribute("aria-hidden", "true");
-      const outer = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      outer.setAttribute("x", "2.5");
-      outer.setAttribute("y", "2.5");
-      outer.setAttribute("width", "11");
-      outer.setAttribute("height", "11");
-      outer.setAttribute("rx", "1.5");
-      const inner = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      inner.setAttribute("x", "5.5");
-      inner.setAttribute("y", "5.5");
-      inner.setAttribute("width", "5");
-      inner.setAttribute("height", "5");
-      inner.setAttribute("rx", "0.75");
-      svg.append(outer, inner);
+      // A square with its width and height marked: this row compares sizes.
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", "M2.75 5.75h6.5a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-6.5a1 1 0 0 1-1-1v-6.5a1 1 0 0 1 1-1z"
+        + "M1.75 2.25h8.5M3.25.9 1.75 2.25l1.5 1.35M8.75.9l1.5 1.35-1.5 1.35"
+        + "M13.75 5.75v8.5M12.4 7.25l1.35-1.5 1.35 1.5M12.4 12.75l1.35 1.5 1.35-1.5");
+      svg.append(path);
       return svg;
     }
 

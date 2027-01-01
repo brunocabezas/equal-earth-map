@@ -16,7 +16,19 @@ const LIMITS = {
   data: 330 * KB,
 };
 
-const HTML = ["index.html", "404.html"];
+function htmlPages(dir = ROOT, prefix = "") {
+  const pages = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name === ".git" || entry.name === ".tmp" || entry.name === "docs")
+      continue;
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) pages.push(...htmlPages(path.join(dir, entry.name), rel));
+    else if (entry.name.endsWith(".html")) pages.push(rel);
+  }
+  return pages;
+}
+
+const HTML = htmlPages();
 const CSS = ["styles.css"];
 const JS = [
   "dist/lang-init.js",

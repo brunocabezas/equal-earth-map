@@ -146,6 +146,39 @@ html:not(.js) body:not(.page-missing) main {
   display: none !important;
 }
 
+html.js #country-static,
+html:not(.js) #country-static[hidden] {
+  display: none !important;
+}
+
+.country-static {
+  margin: 16px auto;
+  max-width: 40rem;
+  padding: 0 16px 24px;
+}
+
+.country-static h1 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+}
+
+.country-static dl {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.country-static dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+html:not(.js) .needs-js {
+  display: none !important;
+}
+
 ::selection {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
   color: var(--ink);
@@ -561,6 +594,107 @@ body > .search-panel.is-open {
 .bar-action.search-toggle {
   display: inline-flex;
   flex-shrink: 0;
+}
+
+.download-menu {
+  display: none;
+  position: static;
+  flex-shrink: 0;
+}
+
+.download-menu > summary {
+  list-style: none;
+}
+
+.download-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.download-menu[open] > summary {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: var(--ink);
+}
+
+.download-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline: 8px;
+  z-index: 8;
+  width: auto;
+  padding: 10px;
+}
+
+.download-lead {
+  margin: 0 0 8px;
+  color: var(--ink-soft);
+  font-size: var(--type-meta);
+}
+
+.download-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--bar-button);
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.download-file:hover {
+  background: var(--field-hover);
+}
+
+.download-format {
+  min-width: 2.6rem;
+  font-weight: 700;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--bar-button);
+  min-height: var(--bar-button);
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--ink);
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.act-btn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.act-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.copy-status {
+  flex: 1 0 100%;
+  margin: 0;
+  min-height: 1.2em;
+  color: var(--ink-soft);
+  font-size: var(--type-meta);
 }
 
 .bar-action .action-label {
@@ -1973,9 +2107,8 @@ body:has(#about[open]) .map-chrome {
 @media (min-width: 22.5625em) {
   .topbar,
   .bar-end {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: var(--space-2);
-    row-gap: 6px;
   }
 
   .brand-copy {
@@ -1998,29 +2131,14 @@ body:has(#about[open]) .map-chrome {
     display: block;
   }
 
-  .bar-action .action-label {
-    display: inline;
-  }
-  .bar-action {
-    --icon-size: 16px;
-    --icon-line: 1.6;
-    width: auto;
-    min-width: var(--bar-button);
-    padding: 0 10px;
-  }
-
   .bar-end {
-    flex: 1 0 100%;
+    flex: 1 1 auto;
     gap: 4px;
   }
 
-  #about-open .action-label,
-  #search-toggle .action-label {
-    display: none;
-  }
-
   #about-open,
-  #search-toggle {
+  #search-toggle,
+  #atlas-controls-toggle {
     --icon-size: 24px;
     --icon-line: 1.17;
     width: var(--bar-button);
@@ -2107,10 +2225,16 @@ body:has(#about[open]) .map-chrome {
     gap: var(--space-2);
   }
 
+  .download-menu {
+    display: block;
+  }
+
+  #atlas-controls-toggle .action-label,
   #about-open .action-label {
     display: inline;
   }
 
+  #atlas-controls-toggle,
   #about-open {
     --icon-size: 16px;
     --icon-line: 1.6;
@@ -2486,6 +2610,28 @@ body:has(#about[open]) .map-chrome {
 @media (min-width: 45.0625em) and (max-height: 400px) {
   .info-panel.is-country .overlay-legend {
     display: none;
+  }
+}
+
+@media (min-width: 48em) {
+  .download-menu {
+    position: relative;
+  }
+
+  .download-panel {
+    inset-inline: auto;
+    inset-inline-end: 0;
+    width: 16.5rem;
+  }
+
+  .act-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    font-size: var(--type-meta);
+    font-weight: 550;
   }
 }
 

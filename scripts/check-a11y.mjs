@@ -13,13 +13,29 @@ const axe = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const PAGES = [
   { url: "/" },
-  { url: "/?lang=es" },
-  { url: "/?lang=fr" },
-  { url: "/?lang=pt" },
-  { url: "/?lang=ar" },
-  { url: "/?lang=zh" },
-  { url: "/?lang=ru" },
+  { url: "/es/" },
+  { url: "/fr/" },
+  { url: "/pt/" },
+  { url: "/ar/" },
+  { url: "/zh/" },
+  { url: "/ru/" },
+  { url: "/country/france/" },
+  { url: "/es/country/france/" },
+  { url: "/fr/country/france/" },
+  { url: "/pt/country/france/" },
+  { url: "/ar/country/france/" },
+  { url: "/zh/country/france/" },
+  { url: "/ru/country/france/" },
   { url: "/?about=open", name: "About" },
+  {
+    url: "/",
+    name: "download menu",
+    before: `(() => {
+      const menu = document.querySelector("#download-menu");
+      if (menu && getComputedStyle(menu).display !== "none") menu.setAttribute("open", "");
+      else document.querySelector("#about-open")?.click();
+    })()`,
+  },
   {
     url: "/",
     name: "layers",

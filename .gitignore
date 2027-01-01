@@ -21,5 +21,17 @@ dist/
 vendor/
 *.js.map
 
+# Pages and country files written by scripts/build-pages.mjs
+/es/
+/fr/
+/pt/
+/ar/
+/zh/
+/ru/
+/country/
+/data/countries.csv
+/data/countries.json
+/data/countries/
+
 # Scratch output (screenshots, audits). Never the repo root.
 .tmp/

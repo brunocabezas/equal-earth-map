@@ -6,7 +6,7 @@
   "scripts": {
     "vendor": "node scripts/copy-vendor.mjs",
     "dev": "bun run serve",
-    "build": "node scripts/copy-vendor.mjs && tsc",
+    "build": "node scripts/copy-vendor.mjs && tsc && node scripts/build-pages.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -17,7 +17,9 @@
     "check:csp": "node scripts/check-csp.mjs",
     "check:a11y": "node scripts/check-a11y.mjs",
     "check:dist": "bun run check:size && bun run check:csp && bun run check:a11y",
-    "serve": "node scripts/copy-vendor.mjs && tsc && python3 -m http.server 8777"
+    "og:image": "node scripts/og-image.mjs",
+    "readme:images": "node scripts/readme-images.mjs",
+    "serve": "node scripts/copy-vendor.mjs && tsc && node scripts/build-pages.mjs && python3 -m http.server 8777"
   },
   "dependencies": {
     "d3": "7.9.0",

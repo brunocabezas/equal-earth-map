@@ -245,7 +245,7 @@ Pills (`999px`) for projection, center, and segmented choices. Fields `8px`. Leg
 - **Internal Padding:** 12px 14px (search well 6px).
 
 ### Inputs / Fields
-- **Style:** Field cream well, 8px radius, 16px text, no inner border.
+- **Style:** Field cream well, 8px radius, 16px text, no inner border. The search input is 36px high, 44px on touch, like the buttons in its bar.
 - **Focus:** 2px coral ring on the well (`box-shadow: 0 0 0 2px`).
 - **Placeholder:** Teal mute at full opacity.
 

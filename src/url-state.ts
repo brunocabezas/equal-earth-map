@@ -28,6 +28,10 @@ function defaultAtlasCompareMode(): CompareMode {
   return "always";
 }
 
+function defaultAtlasProposal(): CompareProposal {
+  return "overlay";
+}
+
 function defaultAtlasCenter(): number {
   return ATLAS_CENTER_LON.africa;
 }
@@ -102,6 +106,7 @@ function parseAtlasUrl(search: string): AtlasUrlView {
   return {
     country: params.get("country"),
     compareMode: compare === "off" ? "off" : defaultAtlasCompareMode(),
+    proposal: compare === "morph" || compare === "pair" ? compare : defaultAtlasProposal(),
     center: centerLon,
     layers,
     about: atlasAboutOpen(params),
@@ -109,11 +114,12 @@ function parseAtlasUrl(search: string): AtlasUrlView {
   };
 }
 
-function formatAtlasSearch(state: Pick<AtlasState, "selected" | "compareMode" | "center" | "layers" | "about" | "lang">): string {
+function formatAtlasSearch(state: Pick<AtlasState, "selected" | "compareMode" | "proposal" | "center" | "layers" | "about" | "lang">): string {
   const params = new URLSearchParams();
   if (state.lang && state.lang !== defaultAtlasLocale()) params.set("lang", state.lang);
   if (state.selected) params.set("country", slugifyPlaceName(state.selected));
-  if (state.compareMode !== defaultAtlasCompareMode()) params.set("compare", state.compareMode);
+  if (state.proposal === "morph" || state.proposal === "pair") params.set("compare", state.proposal);
+  else if (state.compareMode !== defaultAtlasCompareMode()) params.set("compare", state.compareMode);
   const center = atlasCenterName(state.center);
   if (center && center !== "africa") params.set("center", center);
   const defaults = defaultAtlasLayers();

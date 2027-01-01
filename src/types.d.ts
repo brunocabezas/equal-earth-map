@@ -1,6 +1,7 @@
 type WallLayer = "political" | "physical";
 type ProjectionName = "equalEarth" | "mercator";
 type CompareMode = "hover" | "always" | "off";
+type CompareProposal = "overlay" | "morph" | "pair";
 type ZoomAction = "in" | "out" | "home";
 type LayerName = "countries" | "lakes" | "rivers" | "cities" | "labels" | "graticule";
 type AtlasCenterName = "africa" | "americas" | "pacific";
@@ -14,6 +15,9 @@ interface AtlasState {
   center: number;
   layers: LayerFlags;
   compareMode: CompareMode;
+  proposal: CompareProposal;
+  morphT: number;
+  turnLon: number;
   selected: string | null;
   about: boolean;
   lang: AtlasLocaleId;
@@ -22,6 +26,7 @@ interface AtlasState {
 interface AtlasUrlView {
   country: string | null;
   compareMode: CompareMode;
+  proposal: CompareProposal;
   center: number;
   layers: LayerFlags;
   about: boolean;
@@ -98,6 +103,14 @@ interface AtlasMessages {
   zoomIn: string;
   zoomOut: string;
   resetView: string;
+  compareType: string;
+  compareTypeMenu: string;
+  compareOverlay: string;
+  compareMorph: string;
+  comparePair: string;
+  morphEqualEarth: string;
+  morphMercator: string;
+  morphAria: string;
   mapCenter: string;
   centerAfrica: string;
   centerAmericas: string;
@@ -111,8 +124,6 @@ interface AtlasMessages {
   legendMercatorShort: string;
   legendLead: string;
   legendLeadCompact: string;
-  legendRestoreStatus: string;
-  legendRestoreAction: string;
   attribFull: string;
   attribCredit: string;
   close: string;

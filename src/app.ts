@@ -90,6 +90,9 @@
     center: defaultAtlasCenter(),
     layers: defaultAtlasLayers(),
     compareMode: defaultAtlasCompareMode(),
+    proposal: defaultAtlasProposal(),
+    morphT: 0,
+    turnLon: 0,
     selected: null,
     about: false,
     lang: "en"
@@ -98,6 +101,7 @@
   state.center = bootUrl.center;
   state.layers = { ...bootUrl.layers };
   state.compareMode = bootUrl.compareMode;
+  state.proposal = bootUrl.proposal;
   state.about = bootUrl.about;
   state.lang = resolveAtlasLocale(bootUrl.lang);
   if (state.lang !== currentAtlasLocale()) applyAtlasLocale(state.lang);
@@ -105,8 +109,16 @@
 
   let applyingUrl = false;
 
+  function hatchHome() {
+    return state.proposal === "overlay" || (state.proposal === "morph" && state.morphT <= 0.001);
+  }
+
   function overlayMode() {
-    return state.projections.mercator && state.compareMode !== "off";
+    return hatchHome() && state.projections.mercator && state.compareMode !== "off";
+  }
+
+  function isAtlasProposalName(value: string | undefined): value is CompareProposal {
+    return value === "overlay" || value === "morph" || value === "pair";
   }
 
   function syncSettingsChrome() {
@@ -146,7 +158,12 @@
   syncSettingsChrome();
 
   function baseProjectionName(): ProjectionName {
+    if (state.proposal === "morph" && state.morphT >= 0.92) return "mercator";
     return "equalEarth";
+  }
+
+  function projectionRotate(): [number, number] {
+    return [-state.center + state.turnLon, 0];
   }
 
   let atlasReady = false;
@@ -364,11 +381,12 @@
   }
 
   function makeProjection(name: ProjectionName, width: number, height: number) {
-    const rotate: [number, number] = [-state.center, 0];
+    const rotate = projectionRotate();
     const extent = projectionExtent(width, height);
     if (name === "mercator") {
       const projection = d3.geoMercator().rotate(rotate);
       projection.fitExtent(extent, mercatorWorld());
+      pinExtentCenter(projection, extent);
       const extra = Math.max(width, height) * 2;
       projection.clipExtent([
         [extent[0][0] - extra, extent[0][1] - extra],
@@ -377,7 +395,63 @@
       return projection;
     }
     const projection = d3.geoEqualEarth().rotate(rotate).fitExtent(extent, { type: "Sphere" });
+    pinExtentCenter(projection, extent);
     return projection;
+  }
+
+  const BLEND_MAX_LAT = 85 * Math.PI / 180;
+
+  function pinExtentCenter(
+    projection: GeoProjection,
+    extent: [[number, number], [number, number]]
+  ) {
+    const xy = projection([state.center - state.turnLon, 0]);
+    if (!xy || !Number.isFinite(xy[0]) || !Number.isFinite(xy[1])) return;
+    const cx = (extent[0][0] + extent[1][0]) / 2;
+    const cy = (extent[0][1] + extent[1][1]) / 2;
+    const translate = projection.translate();
+    projection.translate([
+      translate[0] + cx - xy[0],
+      translate[1] + cy - xy[1]
+    ]);
+  }
+
+  function blendRaw(t: number) {
+    return (lambda: number, phi: number): [number, number] => {
+      const mercPhi = Math.max(-BLEND_MAX_LAT, Math.min(BLEND_MAX_LAT, phi));
+      const merc = d3.geoMercatorRaw(lambda, mercPhi);
+      const equal = d3.geoEqualEarthRaw(lambda, phi);
+      const u = 1 - t;
+      return [u * equal[0] + t * merc[0], u * equal[1] + t * merc[1]];
+    };
+  }
+
+  function makeBlendProjection(t: number, width: number, height: number) {
+    if (t <= 0.001) return makeProjection("equalEarth", width, height);
+    if (t >= 0.999) return makeProjection("mercator", width, height);
+    const extent = projectionExtent(width, height);
+    const projection = d3.geoProjection(blendRaw(t)).rotate(projectionRotate());
+    projection.fitExtent(extent, { type: "Sphere" });
+    pinExtentCenter(projection, extent);
+    return projection;
+  }
+
+  function makeActiveProjection(width: number, height: number) {
+    if (state.proposal === "morph") return makeBlendProjection(state.morphT, width, height);
+    return makeProjection("equalEarth", width, height);
+  }
+
+  function makeFittedProjection(
+    name: ProjectionName,
+    extent: [[number, number], [number, number]]
+  ) {
+    const rotate = projectionRotate();
+    if (name === "mercator") {
+      const projection = d3.geoMercator().rotate(rotate);
+      projection.fitExtent(extent, mercatorWorld());
+      return projection;
+    }
+    return d3.geoEqualEarth().rotate(rotate).fitExtent(extent, { type: "Sphere" });
   }
 
   async function initAtlas() {
@@ -497,8 +571,31 @@
     let dpr = 1;
     let projection: GeoProjection;
     let path: GeoPath;
+    let mercProjection: GeoProjection | null = null;
+    let mercPath: GeoPath | null = null;
+    let mercCache: CountryCacheItem[] = [];
+    let mercSpherePath: Path2D | null = null;
+    let pairStacked = false;
+    let pairSplit = 0;
+    let pairTop = 12;
     let baked: ZoomTransform = d3.zoomIdentity;
     let currentTransform: ZoomTransform = d3.zoomIdentity;
+
+    function worldView() {
+      return (currentTransform.k || 1) <= 1.05;
+    }
+
+    function canTurnCanvas() {
+      return state.proposal !== "pair" && worldView();
+    }
+
+    function turnBy(deltaLon: number, draft = false) {
+      state.turnLon += deltaLon;
+      projection = makeActiveProjection(width, height);
+      rebuildPaths({ draft });
+      bake(currentTransform);
+      drawOverlay();
+    }
     let hoverName: string | null = null;
     let countryCache: CountryCacheItem[] = [];
     const countryByName = new Map<string, CountryCacheItem>();
@@ -539,6 +636,12 @@
     const zoom = d3.zoom<HTMLElement, unknown>()
       .scaleExtent([0.8, 28])
       .duration(0)
+      .filter((event) => {
+        if (event.type === "wheel") return state.proposal !== "pair";
+        if (state.proposal === "pair") return false;
+        if (canTurnCanvas() && event.type !== "wheel") return false;
+        return (!event.ctrlKey || event.type === "wheel") && !event.button;
+      })
       .wheelDelta((event) => {
         const unit = event.deltaMode === 1 ? 0.12 : event.deltaMode ? 1 : 0.006;
         return -event.deltaY * unit * (event.ctrlKey ? 8 : 1);
@@ -560,6 +663,7 @@
         stage.classList.remove("is-zooming");
         drawOverlay();
         syncMapCenterStatus();
+        syncProposalChrome();
       });
 
     d3.select(stage).call(zoom);
@@ -575,10 +679,12 @@
       const k = currentTransform.k || 1;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        d3.select(stage).call(zoom.translateBy, pan / k, 0);
+        if (canTurnCanvas()) turnBy(12);
+        else d3.select(stage).call(zoom.translateBy, pan / k, 0);
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        d3.select(stage).call(zoom.translateBy, -pan / k, 0);
+        if (canTurnCanvas()) turnBy(-12);
+        else d3.select(stage).call(zoom.translateBy, -pan / k, 0);
       } else if (event.key === "ArrowUp") {
         event.preventDefault();
         d3.select(stage).call(zoom.translateBy, 0, pan / k);
@@ -636,22 +742,31 @@
       return Array.isArray(xy) && Number.isFinite(xy[0]) && Number.isFinite(xy[1]);
     }
 
-    function rebuildPaths() {
+    function rebuildPaths({ draft = false }: { draft?: boolean } = {}) {
+      if (typeof projection.precision === "function") projection.precision(draft ? 2.4 : 0.7);
       path = d3.geoPath(projection);
-      const baseName = baseProjectionName();
-      clipToSphere = baseName !== "mercator";
-      spherePath = asPath2D(path, baseName === "mercator" ? mercatorWorld() : { type: "Sphere" });
-      graticulePath = asPath2D(path, graticule);
+      const mercatorOutline = state.proposal === "morph"
+        ? state.morphT >= 0.999
+        : baseProjectionName() === "mercator";
+      clipToSphere = !mercatorOutline;
+      spherePath = asPath2D(path, mercatorOutline ? mercatorWorld() : { type: "Sphere" });
+      graticulePath = draft ? graticulePath : asPath2D(path, graticule);
       const overlayOn = overlayMode();
+      const previous = countryByName;
       countryCache = countries.features.flatMap((feature) => {
         const path2d = asPath2D(path, feature);
         if (!path2d) return [];
-        const centroid = path.centroid(feature);
-        const bounds = path.bounds(feature);
-        const center: [number, number] = validPoint(centroid)
-          ? centroid
-          : [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
         const name = feature.properties.name;
+        const prior = previous.get(name);
+        let bounds: [[number, number], [number, number]] = prior?.bounds ?? [[0, 0], [0, 0]];
+        let center: [number, number] = prior?.centroid ?? [0, 0];
+        if (!draft) {
+          const centroid = path.centroid(feature);
+          bounds = path.bounds(feature);
+          center = validPoint(centroid)
+            ? centroid
+            : [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
+        }
         return [{
           feature,
           name,
@@ -664,19 +779,22 @@
       });
       countryByName.clear();
       for (const item of countryCache) countryByName.set(item.name, item);
+      if (!draft) rebuildCompareCaches();
       overlayGhosts = countryCache.filter((item) => item.apparent > 0);
       overlayGhosts.sort((a, b) => b.apparent - a.apparent);
-      overlayHoverGhosts = overlayGhosts.flatMap((item) => {
+      overlayHoverGhosts = draft ? [] : overlayGhosts.flatMap((item) => {
         if (mercatorFactor(item.name) < OVERLAY_HOVER_MIN_FACTOR) return [];
         const ghost = ghostHideData(item);
         return ghost ? [ghost] : [];
       });
       hideGhostsKey = "";
-      lakePath = asPath2D(path, { type: "FeatureCollection", features: lakes });
-      riverPaths = rivers.map((feature) => ({
-        rank: feature.properties.scalerank,
-        path2d: asPath2D(path, feature)
-      })).filter(hasPath);
+      if (!draft) {
+        lakePath = asPath2D(path, { type: "FeatureCollection", features: lakes });
+        riverPaths = rivers.map((feature) => ({
+          rank: feature.properties.scalerank,
+          path2d: asPath2D(path, feature)
+        })).filter(hasPath);
+      }
     }
 
     function scaleForName(name: string) {
@@ -969,12 +1087,114 @@
       }
     }
 
+    function rebuildCompareCaches() {
+      mercProjection = null;
+      mercPath = null;
+      mercCache = [];
+      mercSpherePath = null;
+      if (state.proposal !== "pair") return;
+      pairStacked = width < 720;
+      pairTop = 12;
+      pairSplit = pairStacked ? pairTop + (height - pairTop) / 2 : width / 2;
+      if (state.proposal === "pair") {
+        const gap = 10;
+        const leftExtent: [[number, number], [number, number]] = pairStacked
+          ? [[12, pairTop + 16], [width - 12, pairSplit - gap]]
+          : [[12, pairTop + 16], [width / 2 - gap, height - 12]];
+        const rightExtent: [[number, number], [number, number]] = pairStacked
+          ? [[12, pairSplit + gap + 16], [width - 12, height - 12]]
+          : [[width / 2 + gap, pairTop + 16], [width - 12, height - 12]];
+        mercProjection = makeFittedProjection("mercator", leftExtent);
+        projection = makeFittedProjection("equalEarth", rightExtent);
+        path = d3.geoPath(projection);
+        spherePath = asPath2D(path, { type: "Sphere" });
+        countryCache = countries.features.flatMap((feature) => {
+          const path2d = asPath2D(path, feature);
+          if (!path2d) return [];
+          const centroid = path.centroid(feature);
+          const bounds = path.bounds(feature);
+          const center: [number, number] = validPoint(centroid)
+            ? centroid
+            : [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
+          const name = feature.properties.name;
+          return [{
+            feature,
+            name,
+            color: colorFor(name),
+            path2d,
+            bounds,
+            centroid: center,
+            apparent: 0
+          }];
+        });
+        countryByName.clear();
+        for (const item of countryCache) countryByName.set(item.name, item);
+      } else {
+        mercProjection = makeProjection("mercator", width, height);
+      }
+      mercPath = d3.geoPath(mercProjection);
+      mercSpherePath = asPath2D(mercPath, mercatorWorld());
+      mercCache = countries.features.flatMap((feature) => {
+        const path2d = asPath2D(mercPath as GeoPath, feature);
+        if (!path2d) return [];
+        const centroid = (mercPath as GeoPath).centroid(feature);
+        const bounds = (mercPath as GeoPath).bounds(feature);
+        const center: [number, number] = validPoint(centroid)
+          ? centroid
+          : [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
+        return [{
+          feature,
+          name: feature.properties.name,
+          color: colorFor(feature.properties.name),
+          path2d,
+          bounds,
+          centroid: center,
+          apparent: 0
+        }];
+      });
+    }
+
+    function paintCache(
+      ctx: CanvasRenderingContext2D,
+      items: CountryCacheItem[],
+      zoomK: number,
+      sphere: Path2D | null,
+      clipSphere: boolean
+    ) {
+      ctx.fillStyle = MAP.ocean;
+      if (sphere) ctx.fill(sphere);
+      if (clipSphere && sphere) {
+        ctx.strokeStyle = MAP.sphere;
+        ctx.lineWidth = 1 / zoomK;
+        ctx.stroke(sphere);
+      }
+      if (!state.layers.countries) return;
+      ctx.strokeStyle = MAP.countryStroke;
+      ctx.lineWidth = 0.6 / zoomK;
+      for (const item of items) {
+        ctx.fillStyle = item.color;
+        ctx.fill(item.path2d);
+        ctx.stroke(item.path2d);
+      }
+    }
+
     function bake(t: ZoomTransform) {
       baked = t;
       mapCanvas.style.transform = "none";
       overlayCanvas.style.transform = "none";
       mapCtx.fillStyle = MAP.ocean;
       mapCtx.fillRect(0, 0, width, height);
+      if (state.proposal === "pair") {
+        mapCtx.save();
+        paintCache(mapCtx, mercCache, 1, mercSpherePath, false);
+        paintCache(mapCtx, countryCache, 1, spherePath, true);
+        mapCtx.fillStyle = MAP.label;
+        mapCtx.font = "600 12px 'Source Sans 3', 'Segoe UI', sans-serif";
+        mapCtx.fillText(atlasMessages().morphMercator, 16, pairTop + 12);
+        mapCtx.fillText(atlasMessages().morphEqualEarth, pairStacked ? 16 : width / 2 + 16, pairStacked ? pairSplit + 12 : pairTop + 12);
+        mapCtx.restore();
+        return;
+      }
       mapCtx.save();
       mapCtx.translate(t.x, t.y);
       mapCtx.scale(t.k, t.k);
@@ -1066,6 +1286,7 @@
       syncOverlayLegendFocus();
       overCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       overCtx.clearRect(0, 0, width, height);
+      if (state.proposal === "pair") return;
       const t = currentTransform;
       overCtx.save();
       overCtx.translate(t.x, t.y);
@@ -1143,7 +1364,7 @@
       const prev = currentTransform;
       const lonlat = reset ? null : viewLonLat(prev);
       const keepScale = !reset && prev.k ? prev.k : 1;
-      projection = makeProjection(baseProjectionName(), width, height);
+      projection = makeActiveProjection(width, height);
       rebuildPaths();
       sizeCanvases();
       let next = d3.zoomIdentity;
@@ -1155,6 +1376,7 @@
       } else if (!reset && prev.k) {
         next = prev;
       }
+      if (state.proposal === "pair") next = d3.zoomIdentity;
       currentTransform = next;
       baked = next;
       mapCanvas.style.transform = "none";
@@ -1162,18 +1384,65 @@
       bake(next);
       drawOverlay();
       syncMapCenterStatus();
+      syncProposalChrome();
     }
 
-    function countryAt(screenX: number, screenY: number) {
-      const [x, y] = currentTransform.invert([screenX, screenY]);
-      for (let i = countryCache.length - 1; i >= 0; i -= 1) {
-        const item = countryCache[i];
+    function syncProposalChrome() {
+      document.querySelectorAll<HTMLButtonElement>("[data-proposal]").forEach((button) => {
+        const active = button.dataset.proposal === state.proposal;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-checked", String(active));
+      });
+      const morphPanel = document.getElementById("morph-panel");
+      if (morphPanel) morphPanel.hidden = state.proposal !== "morph";
+      const overlayPanel = document.getElementById("overlay-panel");
+      if (overlayPanel) overlayPanel.hidden = state.proposal !== "overlay";
+      const range = document.getElementById("morph-range");
+      if (range instanceof HTMLInputElement) range.value = String(Math.round(state.morphT * 1000));
+      const legend = document.getElementById("overlay-legend");
+      if (legend && !hatchHome()) legend.hidden = true;
+      stage.classList.toggle("is-turning", canTurnCanvas());
+      const zoomIn = document.querySelector<HTMLButtonElement>("[data-zoom=in]");
+      const zoomOut = document.querySelector<HTMLButtonElement>("[data-zoom=out]");
+      if (zoomIn) zoomIn.hidden = state.proposal === "pair";
+      if (zoomOut) zoomOut.hidden = state.proposal === "pair";
+    }
+
+    function applyProposal(next: CompareProposal) {
+      if (next === state.proposal) {
+        closeSheets(true);
+        return;
+      }
+      state.proposal = next;
+      if (next === "morph") state.morphT = 0;
+      hideGhostsKey = "";
+      hoverName = null;
+      hideTip();
+      hidePlace();
+      layout({ reset: true });
+      syncProjectionUI();
+      syncLocation("replace");
+      closeSheets(true);
+    }
+
+    function hitCache(items: CountryCacheItem[], x: number, y: number) {
+      for (let i = items.length - 1; i >= 0; i -= 1) {
+        const item = items[i];
         if (!item) continue;
         const [[x0, y0], [x1, y1]] = item.bounds;
         if (x < x0 || y < y0 || x > x1 || y > y1) continue;
         if (mapCtx.isPointInPath(item.path2d, x * dpr, y * dpr, "evenodd")) return item;
       }
       return null;
+    }
+
+    function countryAt(screenX: number, screenY: number) {
+      if (state.proposal === "pair") {
+        const mercSide = pairStacked ? screenY < pairSplit : screenX < width / 2;
+        return hitCache(mercSide ? mercCache : countryCache, screenX, screenY);
+      }
+      const [x, y] = currentTransform.invert([screenX, screenY]);
+      return hitCache(countryCache, x, y);
     }
 
     function syncMapCenterStatus() {
@@ -1243,14 +1512,11 @@
       const home = document.getElementById("legend-home");
       if (!legend || !home) return;
       const overlay = overlayMode();
-      const showRestore = state.projections.mercator && state.compareMode === "off";
       const placeOpen = !info.hidden;
-      // Fold the decoder into the place card only while comparison is on.
-      // With stripes off, the card already explains size; the rest chip stays at home.
       const foldIntoCard = placeOpen && overlay;
       const target = foldIntoCard ? info : home;
       if (legend.parentElement !== target) target.append(legend);
-      legend.hidden = foldIntoCard ? false : !(overlay || (showRestore && !placeOpen));
+      legend.hidden = foldIntoCard ? false : !overlay;
     }
 
     function hidePlace() {
@@ -1419,7 +1685,7 @@
       lastCity = null;
       updateCountryInfo(feature);
       bake(currentTransform);
-      zoomToFeature(feature);
+      if (state.proposal !== "pair") zoomToFeature(feature);
       drawOverlay();
       if (changed && !applyingUrl) {
         track("select_country", { name: feature.properties.name });
@@ -1435,7 +1701,9 @@
     function applyUrlView(view: AtlasUrlView) {
       const centerChanged = view.center !== state.center;
       const compareChanged = view.compareMode !== state.compareMode;
+      const proposalChanged = view.proposal !== state.proposal;
       state.compareMode = view.compareMode;
+      state.proposal = view.proposal;
       state.center = view.center;
       state.about = view.about;
       state.lang = view.lang ?? defaultAtlasLocale();
@@ -1450,7 +1718,7 @@
       const feature = resolved ? featureByName(resolved) : null;
       applyingUrl = true;
       try {
-        if (centerChanged) layout({ reset: true });
+        if (centerChanged || proposalChanged) layout({ reset: true });
         else if (compareChanged) rebuildPaths();
         if (feature) selectCountry(feature);
         else hidePlace();
@@ -1587,13 +1855,17 @@
     });
 
     stage.addEventListener("click", (event) => {
+      if (turnMoved) {
+        turnMoved = false;
+        return;
+      }
       const [sx, sy] = d3.pointer(event, stage);
       const city = cityAt(sx, sy);
       if (city) {
         closeSheets();
         showPlace(city);
         const xy = projection([city.lon, city.lat]);
-        if (xy) zoomToPoint(xy[0], xy[1], 8);
+        if (xy && state.proposal !== "pair") zoomToPoint(xy[0], xy[1], 8);
         return;
       }
       const hit = countryHitAt(sx, sy);
@@ -1665,17 +1937,14 @@
 
     function syncProjectionUI() {
       const overlay = overlayMode();
-      const legend = document.getElementById("overlay-legend");
       const legendCompare = document.getElementById("legend-compare");
-      const legendRestore = document.getElementById("legend-restore");
-      const showRestore = state.projections.mercator && state.compareMode === "off";
       if (legendCompare) legendCompare.hidden = !overlay;
-      if (legendRestore) legendRestore.hidden = !showRestore;
       dockLegend();
+      const overlayPanel = document.getElementById("overlay-panel");
+      if (overlayPanel) overlayPanel.hidden = state.proposal !== "overlay";
       const mercatorToggle = document.getElementById("mercator-toggle");
       if (mercatorToggle) {
-        const compareOn = state.compareMode !== "off";
-        mercatorToggle.setAttribute("aria-checked", String(compareOn));
+        mercatorToggle.setAttribute("aria-checked", String(state.compareMode !== "off"));
       }
       stage.setAttribute(
         "aria-label",
@@ -1703,13 +1972,108 @@
       syncLocation("replace");
     }
 
-    requireElement("legend-restore-action").addEventListener("click", () => {
-      applyCompareMode("always");
+    document.querySelectorAll<HTMLButtonElement>("[data-proposal]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const next = button.dataset.proposal;
+        if (isAtlasProposalName(next)) applyProposal(next);
+      });
     });
+    requireElement("compare-type-menu").addEventListener("pointerdown", (event) => event.stopPropagation());
+    requireElement("overlay-panel").addEventListener("pointerdown", (event) => event.stopPropagation());
+    requireElement("morph-panel").addEventListener("pointerdown", (event) => event.stopPropagation());
+
+    let morphFrame = 0;
+    const morphRange = document.getElementById("morph-range");
+    const paintMorph = (draft: boolean) => {
+      if (!(morphRange instanceof HTMLInputElement)) return;
+      const prev = currentTransform;
+      const lonlat = viewLonLat(prev);
+      const keepScale = prev.k || 1;
+      state.morphT = Number(morphRange.value) / 1000;
+      projection = makeActiveProjection(width, height);
+      rebuildPaths({ draft });
+      let next = d3.zoomIdentity;
+      if (lonlat) {
+        const xy = projection(lonlat);
+        if (xy && Number.isFinite(xy[0]) && Number.isFinite(xy[1])) {
+          next = d3.zoomIdentity.translate(width / 2, height / 2).scale(keepScale).translate(-xy[0], -xy[1]);
+        }
+      } else if (prev.k) {
+        next = prev;
+      }
+      currentTransform = next;
+      d3.select(stage).call(zoom.transform, next);
+      bake(next);
+      drawOverlay();
+      syncProposalChrome();
+      syncProjectionUI();
+    };
+    if (morphRange instanceof HTMLInputElement) {
+      morphRange.addEventListener("input", () => {
+        if (morphFrame) return;
+        morphFrame = requestAnimationFrame(() => {
+          morphFrame = 0;
+          paintMorph(true);
+        });
+      });
+      morphRange.addEventListener("change", () => {
+        if (morphFrame) {
+          cancelAnimationFrame(morphFrame);
+          morphFrame = 0;
+        }
+        paintMorph(false);
+      });
+    }
+
+    let turnMoved = false;
+    let turnFrame = 0;
+    let turnPointer: { id: number; x: number; lon: number } | null = null;
+    const paintTurn = (draft: boolean) => {
+      projection = makeActiveProjection(width, height);
+      rebuildPaths({ draft });
+      bake(currentTransform);
+      drawOverlay();
+    };
+    stage.addEventListener("pointerdown", (event) => {
+      if (!canTurnCanvas() || event.button) return;
+      turnMoved = false;
+      turnPointer = {
+        id: event.pointerId,
+        x: event.clientX,
+        lon: state.turnLon
+      };
+      stage.setPointerCapture(event.pointerId);
+    });
+    stage.addEventListener("pointermove", (event) => {
+      if (!turnPointer || turnPointer.id !== event.pointerId) return;
+      const dx = event.clientX - turnPointer.x;
+      if (Math.abs(dx) > 4) turnMoved = true;
+      if (!turnMoved) return;
+      state.turnLon = turnPointer.lon + dx * 0.35;
+      if (turnFrame) return;
+      turnFrame = requestAnimationFrame(() => {
+        turnFrame = 0;
+        paintTurn(true);
+      });
+    });
+    const endTurn = (event: PointerEvent) => {
+      if (!turnPointer || turnPointer.id !== event.pointerId) return;
+      turnPointer = null;
+      if (turnFrame) {
+        cancelAnimationFrame(turnFrame);
+        turnFrame = 0;
+      }
+      if (turnMoved) paintTurn(false);
+      stage.classList.toggle("is-turning", canTurnCanvas());
+    };
+    stage.addEventListener("pointerup", endTurn);
+    stage.addEventListener("pointercancel", endTurn);
 
     document.querySelectorAll<HTMLElement>("[data-center]").forEach((button) => {
       button.addEventListener("click", () => {
         state.center = Number(button.dataset.center);
+        state.turnLon = 0;
         syncSettingsChrome();
         layout();
         syncLocation("replace");
@@ -1739,6 +2103,7 @@
       const action = target.closest("[data-zoom]")?.getAttribute("data-zoom") ?? undefined;
       if (!isZoomAction(action)) return;
       if (action === "home") {
+        state.turnLon = 0;
         layout({ reset: true });
         return;
       }
@@ -2000,6 +2365,7 @@
   }
 
   bindRadioMenu("lang-menu");
+  bindRadioMenu("compare-type-menu");
 
   requireElement("mercator-toggle").addEventListener("pointerdown", (event) => {
     event.stopPropagation();
@@ -2035,6 +2401,13 @@
   requireElement("atlas-controls-toggle").addEventListener("click", (event) => {
     event.stopPropagation();
     toggleSheet("atlas-controls");
+  });
+  requireElement("compare-type-toggle").addEventListener("pointerdown", (event) => {
+    event.stopPropagation();
+  });
+  requireElement("compare-type-toggle").addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleSheet("compare-type-menu", { modal: false });
   });
   document.querySelectorAll(".sheet-close").forEach((button) => {
     button.addEventListener("click", () => closeSheets(true));

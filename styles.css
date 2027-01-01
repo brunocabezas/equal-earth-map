@@ -1430,7 +1430,7 @@ body.search-open .map-chrome.right {
 #search {
   width: 100%;
   min-width: 0;
-  min-height: var(--control);
+  min-height: var(--bar-button);
   border: 0;
   padding: 0;
   background: transparent;

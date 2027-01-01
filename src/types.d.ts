@@ -124,8 +124,6 @@ interface AtlasMessages {
   legendMercatorShort: string;
   legendLead: string;
   legendLeadCompact: string;
-  attribFull: string;
-  attribCredit: string;
   close: string;
   politicalMap: string;
   physicalMap: string;

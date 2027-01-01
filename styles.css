@@ -386,12 +386,13 @@ body > .search-panel.is-open {
   color: var(--ink);
 }
 
-.overlay-panel {
+.panel.overlay-panel {
   width: fit-content;
-  padding: 8px 12px;
+  padding: 4px 12px;
 }
 
 .mercator-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -410,6 +411,13 @@ body > .search-panel.is-open {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The whole card is the tap target, so it can stay slim. */
+.mercator-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -6px -13px;
 }
 
 .mercator-switch {
@@ -592,9 +600,9 @@ main {
   pointer-events: none;
 }
 
-.morph-panel {
+.panel.morph-panel {
   width: min(100%, 22rem);
-  padding: 10px 12px;
+  padding: 8px 12px;
 }
 
 .morph-panel[hidden] {
@@ -603,9 +611,11 @@ main {
 
 .morph-slider {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 8px;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  column-gap: 8px;
   align-items: center;
+  padding-block: 4px 0;
   color: var(--ink);
   font-size: var(--type-ui);
   font-weight: 550;
@@ -614,6 +624,10 @@ main {
 .morph-slider input {
   width: 100%;
   accent-color: var(--ink);
+  grid-row: 2;
+  grid-column: 1 / -1;
+  min-height: 32px;
+  margin: 0;
 }
 
 .compare-type {
@@ -731,10 +745,48 @@ main {
 .map-chrome.bottom-left {
   top: auto;
   inset-inline-start: 8px;
-  inset-inline-end: 56px;
-  width: auto;
-  max-width: none;
+  gap: 0;
+  width: fit-content;
+  max-width: calc(100% - 64px);
   bottom: max(8px, env(safe-area-inset-bottom));
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.map-chrome.bottom-left:not(:has(> .panel:not([hidden]))) {
+  display: none;
+}
+
+.map-chrome.bottom-left:has(> .morph-panel:not([hidden])) {
+  width: 100%;
+}
+
+.map-chrome.bottom-left > .panel {
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.map-chrome.bottom-left > .overlay-legend {
+  padding: 6px 0 2px;
+}
+
+/* The line of text and the striped switch already say what these two rows say. */
+.map-chrome.bottom-left #legend-compare > span {
+  display: none;
+}
+
+.map-chrome.bottom-left .mercator-toggle {
+  width: 100%;
+}
+
+.map-chrome.bottom-left .mercator-switch {
+  margin-inline-start: auto;
 }
 
 .map-chrome.bottom-right {
@@ -746,8 +798,7 @@ main {
   max-width: none;
 }
 
-#atlas-view .map-chrome.left,
-#atlas-view .map-chrome.bottom-left {
+#atlas-view .map-chrome.left {
   pointer-events: none;
 }
 
@@ -1261,6 +1312,16 @@ body.search-open .map-chrome.right {
   overscroll-behavior: contain;
   scrollbar-color: rgba(5, 74, 82, 0.35) transparent;
   padding-inline-end: 36px;
+}
+
+/* In Pair on a phone the full card would hide the Mercator half, so it keeps the name and the difference. */
+#atlas-stage.is-pair ~ .map-chrome.left #info-area,
+#atlas-stage.is-pair ~ .map-chrome.left #info-measures > div:not(:last-child) {
+  display: none;
+}
+
+#atlas-stage.is-pair ~ .map-chrome.left .info-panel {
+  padding-inline-end: 56px;
 }
 
 .info-panel.is-city #info-meta {
@@ -1938,6 +1999,49 @@ body:has(#about[open]) .map-chrome {
     inset-inline-end: auto;
     max-width: min(360px, calc(100% - 32px));
     bottom: max(var(--space-4), env(safe-area-inset-bottom));
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    pointer-events: none;
+  }
+
+  .map-chrome.bottom-left > .overlay-legend {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+
+  .map-chrome.bottom-left #legend-compare > span {
+    display: flex;
+  }
+
+  .mercator-toggle .swatch {
+    display: none;
+  }
+
+  .morph-slider {
+    grid-template-columns: auto 1fr auto;
+    padding-block: 0;
+  }
+
+  .morph-slider input {
+    grid-row: auto;
+    grid-column: auto;
+    min-height: 0;
+  }
+
+  #atlas-stage.is-pair ~ .map-chrome.left #info-area:not(:empty) {
+    display: block;
+  }
+
+  #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
+    padding-inline-end: 36px;
+  }
+
+  #atlas-stage.is-pair ~ .map-chrome.left #info-measures > div:not(:last-child) {
+    display: grid;
   }
 
   .map-chrome.bottom-right {
@@ -2118,8 +2222,11 @@ body:has(#about[open]) .map-chrome {
     height: 44px;
   }
 
-  .overlay-panel,
   .mercator-toggle {
+    min-height: 34px;
+  }
+
+  .morph-slider input {
     min-height: 44px;
   }
 
@@ -2143,6 +2250,19 @@ body:has(#about[open]) .map-chrome {
 
   .check {
     min-height: 44px;
+  }
+}
+
+/* A phone on its side: the measure rows already carry the legend's marks. */
+@media (min-width: 45.0625em) and (max-height: 400px) {
+  .info-panel.is-country .overlay-legend {
+    display: none;
+  }
+}
+
+@media (min-width: 45.0625em) and (pointer: coarse) {
+  .panel.morph-panel {
+    padding-block: 0;
   }
 }
 

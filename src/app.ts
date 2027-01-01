@@ -729,7 +729,7 @@
     }
 
     function canTurnCanvas() {
-      return state.proposal !== "pair" && worldView();
+      return worldView();
     }
 
     function turnBy(deltaLon: number) {
@@ -832,19 +832,24 @@
       for (const feature of countries.features) sizeIndex.set(feature.properties.name, measure(feature));
     }
 
+    const ZOOM_RANGE: [number, number] = [0.8, 28];
+
+    /** How many times one turn of the wheel doubles the zoom. */
+    function wheelDoublings(event: WheelEvent) {
+      const unit = event.deltaMode === 1 ? 0.12 : event.deltaMode ? 1 : 0.006;
+      return -event.deltaY * unit * (event.ctrlKey ? 8 : 1);
+    }
+
     const zoom = d3.zoom<HTMLElement, unknown>()
-      .scaleExtent([0.8, 28])
+      .scaleExtent(ZOOM_RANGE)
       .duration(0)
       .filter((event) => {
-        if (event.type === "wheel") return state.proposal !== "pair";
+        // Pair shows two maps, so it has gestures of its own.
         if (state.proposal === "pair") return false;
         if (canTurnCanvas() && event.type !== "wheel") return false;
         return (!event.ctrlKey || event.type === "wheel") && !event.button;
       })
-      .wheelDelta((event) => {
-        const unit = event.deltaMode === 1 ? 0.12 : event.deltaMode ? 1 : 0.006;
-        return -event.deltaY * unit * (event.ctrlKey ? 8 : 1);
-      })
+      .wheelDelta(wheelDoublings)
       .on("start", (event) => {
         if (!event.sourceEvent) return;
         interacting = true;
@@ -875,11 +880,15 @@
       if (!width || !height) return;
       const pan = 64;
       const k = currentTransform.k || 1;
-      if (event.key.startsWith("Arrow") && state.proposal === "pair" && worldView()) {
+      if (event.key.startsWith("Arrow") && state.proposal === "pair" && !worldView()) {
         event.preventDefault();
-        return;
-      }
-      if (event.key === "ArrowLeft") {
+        const step = { ArrowLeft: [pan, 0], ArrowRight: [-pan, 0], ArrowUp: [0, pan], ArrowDown: [0, -pan] }[event.key];
+        const from = pairHalves[1]?.middle;
+        if (step && from) {
+          movePair(1, pairPoint(1, from), [from[0] + step[0], from[1] + step[1]], k);
+          d3.select(stage).call(zoom.transform, currentTransform);
+        }
+      } else if (event.key === "ArrowLeft") {
         event.preventDefault();
         if (canTurnCanvas()) turnBy(12);
         else d3.select(stage).call(zoom.translateBy, pan / k, 0);
@@ -1081,7 +1090,7 @@
       const kind = state.proposal === "morph" && state.morphT >= 0.999 ? "mercator" : "globe";
       shapes = shapesFor(projection, kind, draft);
       hideGhostsKey = "";
-      pairHalves = state.proposal === "pair" ? makePairHalves() : [];
+      pairHalves = state.proposal === "pair" ? makePairHalves(draft) : [];
     }
 
     // Grid, water and city positions are projected the first time a visible layer needs them.
@@ -1389,7 +1398,7 @@
       }) > 0;
     }
 
-    function makePairHalves(): PairHalf[] {
+    function makePairHalves(draft: boolean): PairHalf[] {
       const stacked = width < 720;
       stage.classList.toggle("is-stacked", stacked);
       const top = 12;
@@ -1406,7 +1415,7 @@
         [(x0 + x1) / 2, (y0 + y1) / 2];
       return [
         {
-          shapes: shapesFor(makeFittedProjection("mercator", mercatorArea), "mercator"),
+          shapes: shapesFor(makeFittedProjection("mercator", mercatorArea), "mercator", draft),
           scale: 1,
           middle: middle(mercatorArea),
           frame: stacked ? [0, 0, width, split] : [0, 0, split, height]
@@ -1421,28 +1430,31 @@
       ];
     }
 
-    /** The place in the middle of the stage, or the nearest point of the globe when the middle is off it. */
-    function placeInMiddle(): [number, number] {
+    /**
+     * The place at a point of a flat map, or the nearest one when the point is off the map.
+     * `reach` limits how far from the middle of the map it can be: 0 is the middle, 1 the edge.
+     */
+    function placeNear(target: GeoProjection, [x, y]: [number, number], reach = 1): [number, number] {
       const lon = state.center - state.turnLon;
       const home: [number, number] = [lon, 0];
-      if (worldView()) return home;
-      const origin = projection(home);
-      const north = projection([lon, 89]);
-      const middle = currentTransform.invert([width / 2, height / 2]);
-      if (!origin || !north || !projection.invert) return home;
-      const reach = origin[1] - north[1];
-      const y = Math.max(origin[1] - reach, Math.min(origin[1] + reach, middle[1]));
-      const lat = projection.invert([origin[0], y])?.[1] ?? 0;
-      const halfWidth = Math.abs((projection([lon + 179.9, lat]) ?? origin)[0] - origin[0]);
-      const x = Math.max(origin[0] - halfWidth, Math.min(origin[0] + halfWidth, middle[0]));
-      return projection.invert([x, y]) ?? home;
+      const origin = target(home);
+      const north = target([lon, 82]);
+      if (!origin || !north || !target.invert) return home;
+      const halfHeight = (origin[1] - north[1]) * reach;
+      const atY = Math.max(origin[1] - halfHeight, Math.min(origin[1] + halfHeight, y));
+      const lat = target.invert([origin[0], atY])?.[1] ?? 0;
+      const halfWidth = Math.abs((target([lon + 179.9, lat]) ?? origin)[0] - origin[0]) * reach;
+      const atX = Math.max(origin[0] - halfWidth, Math.min(origin[0] + halfWidth, x));
+      return target.invert([atX, atY]) ?? home;
     }
 
     /** Pair has no view of its own: both halves show the place and the zoom of the full map. */
     function pairViews() {
-      const [lon, lat] = placeInMiddle();
+      const place: [number, number] = worldView()
+        ? [state.center - state.turnLon, 0]
+        : placeNear(projection, currentTransform.invert([width / 2, height / 2]));
       return pairHalves.flatMap((half) => {
-        const xy = half.shapes.projection([lon, Math.max(-82, Math.min(82, lat))]);
+        const xy = half.shapes.projection(place);
         if (!validPoint(xy)) return [];
         const view = d3.zoomIdentity
           .translate(...half.middle)
@@ -1450,6 +1462,25 @@
           .translate(-xy[0], -xy[1]);
         return [{ half, view }];
       });
+    }
+
+    /** A point of the stage on the flat map of one half. */
+    function pairPoint(side: number, at: [number, number]): [number, number] {
+      return pairViews()[side]?.view.invert(at) ?? [0, 0];
+    }
+
+    /** Zooms to `k` with `point` of one half's flat map at `at` on the stage. The other half follows. */
+    function movePair(side: number, point: [number, number], at: [number, number], k: number) {
+      const half = pairHalves[side];
+      if (!half) return;
+      const size = half.scale * k;
+      const middle: [number, number] = [
+        point[0] + (half.middle[0] - at[0]) / size,
+        point[1] + (half.middle[1] - at[1]) / size
+      ];
+      // Zooming out eases to the whole map, which always sits in the middle.
+      const reach = Math.max(0, Math.min(1, (k - 1.05) / 0.6));
+      currentTransform = (reach && viewOn(placeNear(half.shapes.projection, middle, reach), k)) || homeView(k);
     }
 
     function inPairHalves(ctx: CanvasRenderingContext2D, draw: (half: PairHalf, view: ZoomTransform) => void) {
@@ -1497,6 +1528,10 @@
         paintShapes(mapCtx, half.shapes, view.k, state.layers.graticule);
         drawWater(mapCtx, half.shapes, view.k, { detail: currentTransform.k });
       });
+      drawPairDivider();
+    }
+
+    function drawPairDivider() {
       const [, equalEarth] = pairHalves;
       if (!equalEarth) return;
       const [x, y, w, h] = equalEarth.frame;
@@ -2555,18 +2590,23 @@
       });
     }
 
+    /** Fingers, or the mouse, pressed on the map in Pair. */
+    const pairFingers = new Map<number, [number, number]>();
     let turnMoved = false;
     let turnFrame = 0;
     let turnPointer: { id: number; x: number; y: number; lon: number; degreesPerPx: number; view: ZoomTransform; dy: number } | null = null;
 
     /** How far to turn per pixel so that land stays under the pointer, at the latitude where the drag starts. */
     function degreesPerPixel(event: PointerEvent) {
-      const at = currentTransform.invert(d3.pointer(event, stage));
-      const lat = Math.max(-80, Math.min(80, projection.invert?.(at)?.[1] || 0));
+      const at = d3.pointer(event, stage);
+      const side = state.proposal === "pair" ? pairSideAt(...at) : null;
+      const target = side?.half.shapes.projection ?? projection;
+      const view = side?.view ?? currentTransform;
+      const lat = Math.max(-80, Math.min(80, target.invert?.(view.invert(at))?.[1] || 0));
       const lon = state.center - state.turnLon;
-      const from = projection([lon, lat]);
-      const to = projection([lon + 1, lat]);
-      return from && to ? 1 / ((to[0] - from[0]) * currentTransform.k) : 0.35;
+      const from = target([lon, lat]);
+      const to = target([lon + 1, lat]);
+      return from && to ? 1 / ((to[0] - from[0]) * view.k) : 0.35;
     }
 
     const paintTurn = (draft: boolean) => {
@@ -2578,7 +2618,7 @@
       paint();
     };
     stage.addEventListener("pointerdown", (event) => {
-      if (!canTurnCanvas() || event.button) return;
+      if (!canTurnCanvas() || event.button || pairFingers.size) return;
       turnMoved = false;
       turnPointer = {
         id: event.pointerId,
@@ -2616,6 +2656,140 @@
     };
     stage.addEventListener("pointerup", endTurn);
     stage.addEventListener("pointercancel", endTurn);
+
+    // Pair: one finger or the mouse moves both maps, two fingers or the wheel zoom them.
+    // Meanwhile a picture of each half is moved, as the other types do with the whole map.
+    let pairPicture: { canvas: HTMLCanvasElement; views: ZoomTransform[] } | null = null;
+    let pairFrame = 0;
+    let pairWheelTimer = 0;
+    let pairGrab: { side: number; point: [number, number]; spread: number; k: number; from: [number, number] } | null = null;
+
+    function startPairMove() {
+      if (pairPicture) return;
+      interacting = true;
+      stage.classList.add("is-zooming");
+      pendingPointer = null;
+      hoverName = null;
+      hideTip();
+      paint();
+      const canvas = document.createElement("canvas");
+      canvas.width = mapCanvas.width;
+      canvas.height = mapCanvas.height;
+      const ctx = canvas.getContext("2d");
+      ctx?.drawImage(mapCanvas, 0, 0);
+      ctx?.drawImage(overlayCanvas, 0, 0);
+      pairPicture = { canvas, views: pairViews().map(({ view }) => view) };
+    }
+
+    function paintPairMove() {
+      pairFrame = 0;
+      if (!pairPicture) return;
+      const { canvas, views } = pairPicture;
+      overCtx.clearRect(0, 0, width, height);
+      mapCtx.fillStyle = MAP.ocean;
+      mapCtx.fillRect(0, 0, width, height);
+      for (const [index, { half, view }] of pairViews().entries()) {
+        const before = views[index];
+        if (!before) continue;
+        const [x, y, w, h] = half.frame;
+        const grown = view.k / before.k;
+        mapCtx.save();
+        mapCtx.beginPath();
+        mapCtx.rect(x, y, w, h);
+        mapCtx.clip();
+        mapCtx.translate(view.x - before.x * grown, view.y - before.y * grown);
+        mapCtx.scale(grown, grown);
+        mapCtx.drawImage(canvas, x * dpr, y * dpr, w * dpr, h * dpr, x, y, w, h);
+        mapCtx.restore();
+      }
+      drawPairDivider();
+    }
+
+    function requestPairMove() {
+      pairFrame ||= requestAnimationFrame(paintPairMove);
+    }
+
+    function endPairMove() {
+      clearTimeout(pairWheelTimer);
+      pairWheelTimer = 0;
+      if (!pairPicture && !shapes.draft) return;
+      cancelAnimationFrame(pairFrame);
+      pairFrame = 0;
+      pairPicture = null;
+      if (shapes.draft) refreshShapes();
+      // d3 keeps the zoom for the buttons and the other types; its "end" repaints the map.
+      d3.select(stage).call(zoom.transform, currentTransform);
+    }
+
+    /** Takes hold of the map where the fingers are now. */
+    function grabPair() {
+      const [a, b] = [...pairFingers.values()];
+      if (!a || (!b && worldView())) {
+        pairGrab = null;
+        return;
+      }
+      const from: [number, number] = b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a;
+      const under = pairSideAt(...from);
+      const side = under ? pairHalves.indexOf(under.half) : 1;
+      pairGrab = {
+        side,
+        point: pairPoint(side, from),
+        spread: b ? Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])) : 0,
+        k: currentTransform.k,
+        from
+      };
+    }
+
+    stage.addEventListener("pointerdown", (event) => {
+      if (state.proposal !== "pair" || event.button || pairFingers.size > 1) return;
+      if (pairWheelTimer) endPairMove();
+      if (turnPointer && turnPointer.id !== event.pointerId) {
+        // A second finger makes the turn a pinch. Full detail comes back when it ends.
+        cancelAnimationFrame(turnFrame);
+        turnFrame = 0;
+        turnPointer = null;
+        if (turnMoved) paintTurn(true);
+      }
+      pairFingers.set(event.pointerId, d3.pointer(event, stage));
+      stage.setPointerCapture(event.pointerId);
+      grabPair();
+    });
+    stage.addEventListener("pointermove", (event) => {
+      if (!pairFingers.has(event.pointerId)) return;
+      pairFingers.set(event.pointerId, d3.pointer(event, stage));
+      if (!pairGrab) return;
+      const [a, b] = [...pairFingers.values()];
+      if (!a) return;
+      const at: [number, number] = b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a;
+      if (!b && !pairPicture && Math.hypot(at[0] - pairGrab.from[0], at[1] - pairGrab.from[1]) <= 4) return;
+      startPairMove();
+      const k = b ? pairGrab.k * Math.hypot(a[0] - b[0], a[1] - b[1]) / pairGrab.spread : pairGrab.k;
+      movePair(pairGrab.side, pairGrab.point, at, Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], k)));
+      requestPairMove();
+    });
+    const releasePair = (event: PointerEvent) => {
+      if (!pairFingers.delete(event.pointerId)) return;
+      grabPair();
+      if (!pairFingers.size) endPairMove();
+    };
+    stage.addEventListener("pointerup", releasePair);
+    stage.addEventListener("pointercancel", releasePair);
+
+    stage.addEventListener("wheel", (event) => {
+      if (state.proposal !== "pair") return;
+      event.preventDefault();
+      if (pairFingers.size) return;
+      const at = d3.pointer(event, stage);
+      const under = pairSideAt(...at);
+      if (!under) return;
+      const k = currentTransform.k * 2 ** wheelDoublings(event);
+      const side = pairHalves.indexOf(under.half);
+      startPairMove();
+      movePair(side, pairPoint(side, at), at, Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], k)));
+      requestPairMove();
+      clearTimeout(pairWheelTimer);
+      pairWheelTimer = window.setTimeout(endPairMove, 150);
+    }, { passive: false });
 
     document.querySelectorAll<HTMLElement>("[data-center]").forEach((button) => {
       button.addEventListener("click", () => {

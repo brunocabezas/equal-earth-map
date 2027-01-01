@@ -298,8 +298,7 @@ interface CountryCacheItem {
   feature: CountryFeature;
   name: string;
   color: string;
-  path2d: Path2D;
-  light: Path2D;
+  outline: Outline;
   centroid: [number, number];
   bounds: [[number, number], [number, number]];
   apparent: number;
@@ -325,9 +324,17 @@ interface PlacePoint {
   xy: [number, number];
 }
 
+/** A projected shape: x and y of every point, and where each ring or line ends in that list. */
+interface Outline {
+  xy: Float32Array;
+  ends: number[];
+  closed: boolean;
+  /** Canvas paths by level of detail, made when first drawn. */
+  paths: (Path2D | undefined)[];
+}
+
 interface ShapeTrace {
-  path2d: Path2D;
-  light: Path2D;
+  outline: Outline;
   bounds: [[number, number], [number, number]];
   centroid: [number, number];
 }
@@ -348,6 +355,8 @@ interface ShapeSet {
   rivers?: RiverPath[];
   places?: PlacePoint[];
 }
+
+type ShapeBuild = Generator<void, ShapeSet, void>;
 
 interface PairHalf {
   shapes: ShapeSet;

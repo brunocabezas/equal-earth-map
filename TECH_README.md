@@ -11,11 +11,11 @@ bun install
 bun run serve
 ```
 
-That copies D3 and TopoJSON into `vendor/`, compiles `src/` into `dist/`, writes the language and country pages, hashes the CSS and JS filenames, then serves the site on port 8777. Open http://127.0.0.1:8777/
+That bundles D3 and TopoJSON into `vendor/`, compiles `src/` into `dist/`, writes the language and country pages, joins the page's scripts into `dist/atlas.js`, hashes the CSS and JS filenames, then serves the site on port 8777. Open http://127.0.0.1:8777/
 
 ```bash
 bun run check        # Prettier, ESLint, TypeScript
-bun run build        # vendor files, TypeScript, generated pages, downloads, hashed CSS and JS
+bun run build        # vendor files, TypeScript, generated pages, downloads, joined and hashed JS, hashed CSS
 bun run check:dist   # after a build: page weight, CSP, and WCAG 2.2 AA with axe
 ```
 
@@ -37,7 +37,7 @@ Work on a topic branch, not `master`. Branch names are `type/short-kebab-descrip
 - Old `?lang=` and `?country=` links redirect to the matching path.
 - `/data/countries.csv`, `/data/countries.json`, and `/data/countries/<slug>.json` are the country figures.
 
-`scripts/build-pages.mjs` writes those pages and files from `index.html` and `data/countries-50m.json`. They are generated, not committed.
+`scripts/build-pages.mjs` writes those pages and files from `index.html` and `data/countries-50m.json`. They are generated, not committed. It also writes `dist/sizes.js`, the same figures for the place cards and the stripes.
 
 ## Data
 
@@ -61,7 +61,7 @@ Take them again when the map, the place card, or the Download menu changes how t
 
 ## Version in About
 
-GitHub Pages writes the live tag and commit into `version.js` when a release publishes the site. About shows both. That file is not committed with a new stamp. A push to `master` does not deploy.
+The deploy writes the live tag and commit into `version.js` when a release publishes the site, then joins the scripts again. About shows both. That file is not committed with a new stamp. A push to `master` does not deploy.
 
 Locally it shows `local`.
 

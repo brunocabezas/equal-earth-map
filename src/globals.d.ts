@@ -25,10 +25,17 @@ declare global {
     capture: (event: string, props?: Record<string, unknown>) => void;
   }
 
+  /** Not in the DOM types: only some browsers have it. */
+  interface Navigator {
+    readonly connection?: { readonly saveData?: boolean };
+  }
+
   interface Window {
     EQUAL_EARTH_SITE?: SiteConfig;
     EQUAL_EARTH_VERSION?: SiteVersion;
     ATLAS_PACK?: AtlasMessages;
+    /** True area in km² and how many times larger Mercator draws it, by country name. */
+    ATLAS_SIZES?: Record<string, [trueKm2: number, ratio: number | null]>;
     goatcounter?: GoatCounter;
     posthog?: PostHog;
   }

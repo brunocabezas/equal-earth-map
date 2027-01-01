@@ -20,7 +20,8 @@
 - Checked at 320, 375, 721, 667×375, and 1440, plus Arabic, Russian, and comparison off at 320. No horizontal scroll.
 - Greenland card at 320, 667×375, and 1440 sits where it does on `master`.
 - With a 34px bottom inset, bottom chrome stays above it at 375 and 768.
+- After rebasing on #37: overlay, morph, and pair checked at 320 and 375, morph and pair at 1440, and morph at 667×375 and 721. Nothing is cut off at the bottom edge.
 
 ## Open questions / follow-ups
 
-- At 320px the word Mercator touches the globe mark in the top bar. It does the same on `master`.
+- None.

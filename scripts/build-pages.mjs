@@ -16,6 +16,17 @@ const HREFLANG = { en: "en", es: "es", fr: "fr", pt: "pt", ar: "ar", zh: "zh-Han
 const MERCATOR_MAX_LAT = 87;
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
+
+function unhashHtml(html) {
+  const manifest = path.join(ROOT, "asset-manifest.json");
+  if (!fs.existsSync(manifest)) return html;
+  const previous = JSON.parse(fs.readFileSync(manifest, "utf8"));
+  let next = html;
+  for (const [from, to] of Object.entries(previous)) {
+    next = next.replaceAll(`"/${to}"`, `"/${from}"`).replaceAll(`"/${to}?`, `"/${from}?`);
+  }
+  return next;
+}
 const write = (file, text) => {
   const full = path.join(ROOT, file);
   fs.mkdirSync(path.dirname(full), { recursive: true });
@@ -28,6 +39,13 @@ const fill = (template, vars) =>
 const hash = (text) => `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
 
 function loadI18n() {
+  const messages = {};
+  for (const lang of LOCALES) {
+    const pack = { console, window: {} };
+    vm.createContext(pack);
+    vm.runInContext(read(`dist/i18n/${lang}.js`), pack);
+    messages[lang] = pack.window.ATLAS_PACK;
+  }
   const context = { console };
   vm.createContext(context);
   const source = read("dist/i18n.js").replace(
@@ -35,9 +53,10 @@ function loadI18n() {
     "",
   );
   vm.runInContext(
-    `${source}\nthis.ATLAS_MESSAGES = ATLAS_MESSAGES;\nthis.ATLAS_LOCALE_META = ATLAS_LOCALE_META;\nthis.ATLAS_LOCALE_ORDER = ATLAS_LOCALE_ORDER;`,
+    `${source}\nthis.ATLAS_LOCALE_META = ATLAS_LOCALE_META;\nthis.ATLAS_LOCALE_ORDER = ATLAS_LOCALE_ORDER;`,
     context,
   );
+  context.ATLAS_MESSAGES = messages;
   return context;
 }
 
@@ -384,7 +403,8 @@ function stampCsp(html) {
 }
 
 function stampLanguageChrome(html, lang, meta) {
-  let next = html.replace(/(<a class="brand" id="brand-home" href=")[^"]*"/, `$1${pagePath(lang, null)}"`);
+  let next = html.replace(/src="\/dist\/i18n\/[a-z]{2}(?:\.[a-f0-9]+)?\.js"/, `src="/dist/i18n/${lang}.js"`);
+  next = next.replace(/(<a class="brand" id="brand-home" href=")[^"]*"/, `$1${pagePath(lang, null)}"`);
   next = next.replace(/(<span class="label-full" id="lang-label-full">)[^<]*/, `$1${escapeHtml(meta.nativeName)}`);
   next = next.replace(/(<span class="label-short" id="lang-label-short">)[^<]*/, `$1${escapeHtml(meta.shortLabel)}`);
   return next.replace(/<button\b([^>]*\bdata-lang="([a-z]{2})"[^>]*)>/g, (full, attrs, id) => {
@@ -470,7 +490,7 @@ const rows = measureCountries();
 writeDownloads(rows, version);
 cleanGenerated();
 
-const template = read("index.html");
+const template = unhashHtml(read("index.html"));
 
 for (const lang of LOCALES) {
   const copy = i18n.ATLAS_MESSAGES[lang];

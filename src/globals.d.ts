@@ -28,6 +28,7 @@ declare global {
   interface Window {
     EQUAL_EARTH_SITE?: SiteConfig;
     EQUAL_EARTH_VERSION?: SiteVersion;
+    ATLAS_PACK?: AtlasMessages;
     goatcounter?: GoatCounter;
     posthog?: PostHog;
   }

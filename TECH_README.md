@@ -2,7 +2,7 @@
 
 How the project is built, run, and published. For what it is and why, see the [README](README.md).
 
-Interactive Equal Earth world atlas at [trueearthmap.com](https://trueearthmap.com/). Static HTML, CSS, and TypeScript, with no client framework. Shared rules live in [`AGENTS.md`](AGENTS.md).
+Interactive Equal Earth world atlas at [equalearthatlas.com](https://equalearthatlas.com/). Static HTML, CSS, and TypeScript, with no client framework. Shared rules live in [`AGENTS.md`](AGENTS.md).
 
 ## Run
 

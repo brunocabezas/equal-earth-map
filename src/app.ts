@@ -159,7 +159,7 @@
   function siteOrigin() {
     const host = location.hostname;
     if (host === "localhost" || host === "127.0.0.1") return `${location.origin}/`;
-    return (window.EQUAL_EARTH_SITE && window.EQUAL_EARTH_SITE.siteUrl) || "https://trueearthmap.com/";
+    return (window.EQUAL_EARTH_SITE && window.EQUAL_EARTH_SITE.siteUrl) || "https://equalearthatlas.com/";
   }
 
   function syncHeadLinks() {

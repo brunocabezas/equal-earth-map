@@ -23,8 +23,7 @@ const ASSETS = [
   "dist/i18n/ru.js",
   "dist/url-state.js",
   "dist/app.js",
-  "vendor/d3.min.js",
-  "vendor/topojson.min.js",
+  "vendor/map-libs.min.js",
 ];
 
 const read = (file) => fs.readFileSync(path.join(ROOT, file));

@@ -37,8 +37,7 @@ const JS = [
   "dist/i18n.js",
   "dist/url-state.js",
   "dist/app.js",
-  "vendor/d3.min.js",
-  "vendor/topojson.min.js",
+  "vendor/map-libs.min.js",
   "version.js",
 ];
 const LOCALES = ["en", "es", "fr", "pt", "ar", "zh", "ru"].map((id) => `dist/i18n/${id}.js`);

@@ -313,8 +313,11 @@ interface ShapeSet {
 
 interface PairHalf {
   shapes: ShapeSet;
-  view: ZoomTransform;
-  contains: (x: number, y: number) => boolean;
+  /** Size of this half's map next to the shapes it is drawn from. */
+  scale: number;
+  middle: [number, number];
+  /** x, y, width, height */
+  frame: [number, number, number, number];
   label: "morphMercator" | "morphEqualEarth";
   labelAt: [number, number];
 }

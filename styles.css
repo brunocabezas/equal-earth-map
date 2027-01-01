@@ -576,7 +576,7 @@ main {
   outline-offset: -4px;
 }
 
-#atlas-stage:focus-visible .map-reticle {
+#atlas-stage:focus-visible:not(.is-pair) .map-reticle {
   display: block;
 }
 

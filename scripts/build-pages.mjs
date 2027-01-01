@@ -154,6 +154,8 @@ function measureCountries() {
         slug: slugify(name),
         true_km2: Math.round(trueKm2),
         mercator_ratio: Number.isFinite(ratio) && ratio !== null && ratio > 0 ? Number(ratio.toFixed(4)) : null,
+        // Unrounded for the atlas, which multiplies the two.
+        size: [Number(trueKm2.toFixed(3)), ratio !== null && ratio > 0 ? Number(ratio.toPrecision(10)) : null],
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "en"));
@@ -164,6 +166,12 @@ function measureCountries() {
     slugs.add(row.slug);
   }
   return rows;
+}
+
+/** The atlas reads the sizes from here: measuring them in the browser held up phones for most of a second. */
+function writeAtlasSizes(rows) {
+  const sizes = Object.fromEntries(rows.map((row) => [row.name, row.size]));
+  write("dist/sizes.js", `window.ATLAS_SIZES = ${JSON.stringify(sizes)};\n`);
 }
 
 function csvCell(value, { numeric = false } = {}) {
@@ -194,9 +202,10 @@ function writeDownloads(rows, version) {
     ),
   ].join("\r\n");
   write("data/countries.csv", `${csv}\r\n`);
-  write("data/countries.json", `${JSON.stringify({ ...header, countries: rows }, null, 2)}\n`);
+  const published = rows.map(({ name, slug, true_km2, mercator_ratio }) => ({ name, slug, true_km2, mercator_ratio }));
+  write("data/countries.json", `${JSON.stringify({ ...header, countries: published }, null, 2)}\n`);
   fs.rmSync(path.join(ROOT, "data/countries"), { recursive: true, force: true });
-  for (const row of rows) {
+  for (const row of published) {
     write(`data/countries/${row.slug}.json`, `${JSON.stringify({ ...header, country: row }, null, 2)}\n`);
   }
 }
@@ -487,6 +496,7 @@ const version = (() => {
   return match?.[1] && match[1] !== "local" ? match[1] : "local";
 })();
 const rows = measureCountries();
+writeAtlasSizes(rows);
 writeDownloads(rows, version);
 cleanGenerated();
 

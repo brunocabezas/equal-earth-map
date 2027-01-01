@@ -298,10 +298,6 @@
     return formatAtlasNumber(n);
   }
 
-  function km2(feature: CountryFeature) {
-    return d3.geoArea(feature) * 6371.0088 * 6371.0088;
-  }
-
   function formatAreaKm2(area: number, { approx = false }: { approx?: boolean } = {}) {
     if (!Number.isFinite(area) || area <= 0) return "—";
     const rounded = Math.round(area);
@@ -339,61 +335,6 @@
     if (ratio > 1) return { label: t("largerMercatorLabel"), value: `${formatFactor(ratio)}×` };
     if (ratio < 1) return { label: t("smallerMercatorLabel"), value: `${formatFactor(1 / ratio)}×` };
     return { label: t("difference"), value: "1.00×" };
-  }
-
-  function equatorAnchor(projection: GeoProjection, lon0: number) {
-    const origin = projection([lon0, 0]);
-    const east = projection([lon0 + 1, 0]);
-    if (!origin || !east) return null;
-    return {
-      origin,
-      pxPerDeg: Math.hypot(east[0] - origin[0], east[1] - origin[1]),
-    };
-  }
-
-  function alignProjectionTo(
-    source: GeoProjection,
-    target: GeoProjection,
-    width: number,
-    height: number,
-    lon0: number,
-  ) {
-    const desired = equatorAnchor(target, lon0);
-    if (!desired) return source;
-    source.translate([width / 2, height / 2]);
-    const first = equatorAnchor(source, lon0);
-    if (!first || first.pxPerDeg <= 0) return source;
-    source.scale((source.scale() * desired.pxPerDeg) / first.pxPerDeg);
-    const origin = source([lon0, 0]);
-    if (origin) {
-      const t = source.translate();
-      source.translate([t[0] + desired.origin[0] - origin[0], t[1] + desired.origin[1] - origin[1]]);
-    }
-    const extra = Math.max(width, height) * 4;
-    source.clipExtent([
-      [-extra, -extra],
-      [width + extra, height + extra],
-    ]);
-    return source;
-  }
-
-  function makeMeasurePair() {
-    const ee = d3.geoEqualEarth().fitExtent(
-      [
-        [20, 20],
-        [420, 420],
-      ],
-      { type: "Sphere" },
-    );
-    const merc = d3.geoMercator().fitExtent(
-      [
-        [20, 20],
-        [420, 420],
-      ],
-      mercatorWorld(),
-    );
-    alignProjectionTo(merc, ee, 440, 440, 0);
-    return { ee, merc };
   }
 
   function track<K extends keyof AnalyticsEvents>(event: K, props: AnalyticsEvents[K]) {
@@ -864,42 +805,12 @@
       drawOverlay();
     }
 
-    let sizeIndex = new Map<string, SizeStats>();
-
-    function sizeMeasurer() {
-      const pair = makeMeasurePair();
-      const eePath = d3.geoPath(pair.ee);
-      const mercPath = d3.geoPath(pair.merc);
-      return (feature: CountryFeature): SizeStats => {
-        const eeArea = Math.abs(eePath.area(feature));
-        const mercArea = Math.abs(mercPath.area(feature));
-        const ratio = eeArea > 1 ? mercArea / eeArea : null;
-        return {
-          trueKm2: km2(feature),
-          ratio: Number.isFinite(ratio) && ratio !== null && ratio > 0 ? ratio : null,
-        };
-      };
-    }
-
-    /** Measures the full-detail countries a few at a time, so taps and drags get through meanwhile. */
-    async function measureSizes(features: CountryFeature[]) {
-      const sizes = new Map<string, SizeStats>();
-      const measure = sizeMeasurer();
-      let sliceStart = performance.now();
-      for (const feature of features) {
-        if (performance.now() - sliceStart > 12) {
-          await new Promise((resume) => setTimeout(resume));
-          sliceStart = performance.now();
-        }
-        sizes.set(feature.properties.name, measure(feature));
-      }
-      return sizes;
-    }
-
-    {
-      const measure = sizeMeasurer();
-      for (const feature of countries.features) sizeIndex.set(feature.properties.name, measure(feature));
-    }
+    const sizeIndex = new Map(
+      Object.entries(window.ATLAS_SIZES ?? {}).map(([name, [trueKm2, ratio]]): [string, SizeStats] => [
+        name,
+        { trueKm2, ratio },
+      ]),
+    );
 
     const ZOOM_RANGE: [number, number] = [0.8, 28];
 
@@ -2197,7 +2108,7 @@
     }
 
     function updateCountryInfo(feature: CountryFeature) {
-      const stats = sizeIndex.get(feature.properties.name) || { trueKm2: km2(feature), ratio: null };
+      const stats = sizeIndex.get(feature.properties.name) ?? { trueKm2: 0, ratio: null };
       info.hidden = false;
       info.classList.add("is-country");
       info.classList.remove("is-city");
@@ -3126,17 +3037,12 @@
     ensureWater();
     ensurePlaces();
     void countriesPromise
-      .then(async (full) => {
+      .then((full) => {
         if (!full?.objects.countries) return;
-        const detailed = topojson.feature(full, full.objects.countries) as CountryCollection;
-        sizeIndex = await measureSizes(detailed.features);
-        countries = detailed;
+        countries = topojson.feature(full, full.objects.countries) as CountryCollection;
         shapeSets.clear();
         refreshShapes();
         requestPaint();
-        if (!state.selected) return;
-        const selected = featureByName(state.selected);
-        if (selected) updateCountryInfo(selected);
       })
       .catch(() => {
         // Preview land is already on screen.

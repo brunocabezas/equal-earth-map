@@ -36,6 +36,7 @@ const JS = [
   "dist/analytics.js",
   "dist/i18n.js",
   "dist/url-state.js",
+  "dist/sizes.js",
   "dist/app.js",
   "vendor/map-libs.min.js",
   "version.js",

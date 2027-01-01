@@ -22,6 +22,7 @@ const ASSETS = [
   "dist/i18n/zh.js",
   "dist/i18n/ru.js",
   "dist/url-state.js",
+  "dist/sizes.js",
   "dist/app.js",
   "vendor/map-libs.min.js",
 ];

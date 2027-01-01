@@ -41,6 +41,39 @@ function defaultAtlasLocale(): AtlasLocaleId {
   return "en";
 }
 
+const ATLAS_PATH_LOCALES: AtlasLocaleId[] = ["en", "es", "fr", "pt", "ar", "zh", "ru"];
+
+function isAtlasPathLocale(value: string): value is AtlasLocaleId {
+  return (ATLAS_PATH_LOCALES as string[]).includes(value);
+}
+
+function parseAtlasPath(pathname: string): { lang: AtlasLocaleId; country: string | null; explicitLang: boolean } {
+  const parts = pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+  let lang: AtlasLocaleId = defaultAtlasLocale();
+  let explicitLang = false;
+  let index = 0;
+  const first = parts[0];
+  if (first && isAtlasPathLocale(first)) {
+    lang = first;
+    explicitLang = true;
+    index = 1;
+  }
+  let country: string | null = null;
+  if (parts[index] === "country" && parts[index + 1]) country = parts[index + 1] ?? null;
+  return { lang, country, explicitLang };
+}
+
+function formatAtlasPath(lang: AtlasLocaleId, country: string | null): string {
+  const parts: string[] = [];
+  if (lang !== defaultAtlasLocale()) parts.push(lang);
+  if (country) parts.push("country", country);
+  return parts.length ? `/${parts.join("/")}/` : "/";
+}
+
+function localeFromAtlasPath(pathname: string): AtlasLocaleId {
+  return parseAtlasPath(pathname).lang;
+}
+
 function slugifyPlaceName(name: string): string {
   return name
     .normalize("NFD")
@@ -95,14 +128,15 @@ function parseAtlasUrl(search: string): AtlasUrlView {
   if (center && isAtlasCenterName(center)) centerLon = ATLAS_CENTER_LON[center];
   else if (center === "0" || center === "-90" || center === "150") centerLon = Number(center);
   const lang = params.get("lang");
+  const path = parseAtlasPath(typeof location === "undefined" ? "/" : location.pathname);
   return {
-    country: params.get("country"),
+    country: path.country || params.get("country"),
     compareMode: compare === "off" ? "off" : defaultAtlasCompareMode(),
     proposal: compare === "morph" || compare === "pair" ? compare : defaultAtlasProposal(),
     center: centerLon,
     layers,
     about: atlasAboutOpen(params),
-    lang: lang && isAtlasLocale(lang) ? lang : null,
+    lang: path.explicitLang || path.country ? path.lang : lang && isAtlasLocale(lang) ? lang : path.lang,
   };
 }
 
@@ -110,8 +144,6 @@ function formatAtlasSearch(
   state: Pick<AtlasState, "selected" | "compareMode" | "proposal" | "center" | "layers" | "about" | "lang">,
 ): string {
   const params = new URLSearchParams();
-  if (state.lang && state.lang !== defaultAtlasLocale()) params.set("lang", state.lang);
-  if (state.selected) params.set("country", slugifyPlaceName(state.selected));
   if (state.proposal === "morph" || state.proposal === "pair") params.set("compare", state.proposal);
   else if (state.compareMode !== defaultAtlasCompareMode()) params.set("compare", state.compareMode);
   const center = atlasCenterName(state.center);

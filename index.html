@@ -4,31 +4,31 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://gc.zgo.at 'sha256-FcAJdqyXpDElwzdLuEsj0UWFyFWGw5tdIr+ldupa92k='; style-src 'self'; img-src 'self' data: https://equal-earth-map.goatcounter.com; font-src 'self'; connect-src 'self' https://equal-earth-map.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' https://gc.zgo.at 'sha256-IzIhcO0+M6Pxym9CClyS0l6bfJn1wHO9HUz/DZnmF04='; style-src 'self'; img-src 'self' data: https://equal-earth-map.goatcounter.com; font-src 'self'; connect-src 'self' https://equal-earth-map.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Equal Earth Projection — Interactive True-Size World Atlas</title>
     <meta
       name="description"
-      content="Interactive Equal Earth projection atlas: a true-size equal-area world map, unlike Mercator. See Africa's real size, search the map, download wall maps."
+      content="Equal Earth atlas: a true-size world map, unlike Mercator. See Africa's real size, search countries, and download the data."
     />
     <link rel="canonical" href="https://trueearthmap.com/" />
     <link rel="alternate" hreflang="x-default" href="https://trueearthmap.com/" />
     <link rel="alternate" hreflang="en" href="https://trueearthmap.com/" />
-    <link rel="alternate" hreflang="es" href="https://trueearthmap.com/?lang=es" />
-    <link rel="alternate" hreflang="fr" href="https://trueearthmap.com/?lang=fr" />
-    <link rel="alternate" hreflang="pt" href="https://trueearthmap.com/?lang=pt" />
-    <link rel="alternate" hreflang="ar" href="https://trueearthmap.com/?lang=ar" />
-    <link rel="alternate" hreflang="zh-Hans" href="https://trueearthmap.com/?lang=zh" />
-    <link rel="alternate" hreflang="ru" href="https://trueearthmap.com/?lang=ru" />
+    <link rel="alternate" hreflang="es" href="https://trueearthmap.com/es/" />
+    <link rel="alternate" hreflang="fr" href="https://trueearthmap.com/fr/" />
+    <link rel="alternate" hreflang="pt" href="https://trueearthmap.com/pt/" />
+    <link rel="alternate" hreflang="ar" href="https://trueearthmap.com/ar/" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://trueearthmap.com/zh/" />
+    <link rel="alternate" hreflang="ru" href="https://trueearthmap.com/ru/" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="google-site-verification" content="Veh-jW6bby_QXCCJP9wlzjsK-h1Fbvfc5zWNtBTKSVU" />
     <meta name="author" content="Equal Earth projection atlas" />
     <meta name="theme-color" content="#006d77" />
     <meta name="color-scheme" content="light" />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
-    <link rel="manifest" href="site.webmanifest" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="es_ES" />
@@ -41,7 +41,7 @@
     <meta property="og:title" content="Equal Earth Projection — Interactive True-Size World Atlas" />
     <meta
       property="og:description"
-      content="Interactive Equal Earth projection atlas: a true-size equal-area world map, unlike Mercator. See Africa's real size, search the map, download wall maps."
+      content="Equal Earth atlas: a true-size world map, unlike Mercator. See Africa's real size, search countries, and download the data."
     />
     <meta property="og:url" content="https://trueearthmap.com/" />
     <meta property="og:image" content="https://trueearthmap.com/og-image.jpg" />
@@ -56,17 +56,17 @@
     <meta name="twitter:title" content="Equal Earth Projection — Interactive True-Size World Atlas" />
     <meta
       name="twitter:description"
-      content="Interactive Equal Earth projection atlas: a true-size equal-area world map, unlike Mercator. See Africa's real size, search the map, download wall maps."
+      content="Equal Earth atlas: a true-size world map, unlike Mercator. See Africa's real size, search countries, and download the data."
     />
     <meta name="twitter:image" content="https://trueearthmap.com/og-image.jpg" />
     <meta
       name="twitter:image:alt"
       content="Equal Earth projection political world map with true country sizes, unlike Mercator"
     />
-    <link rel="stylesheet" href="styles.css" />
-    <script src="dist/lang-init.js"></script>
-    <link rel="preload" href="vendor/d3.min.js" as="script" />
-    <link rel="preload" href="data/countries-preview.json" as="fetch" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/dist/lang-init.js"></script>
+    <link rel="preload" href="/vendor/d3.min.js" as="script" />
+    <link rel="preload" href="/data/countries-preview.json" as="fetch" crossorigin />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -103,7 +103,7 @@
             "@type": "WebPage",
             "name": "Equal Earth Projection — Interactive True-Size World Atlas",
             "url": "https://trueearthmap.com/",
-            "description": "Interactive Equal Earth projection atlas: a true-size equal-area world map, unlike Mercator. See Africa's real size, search the map, download wall maps.",
+            "description": "Equal Earth atlas: a true-size world map, unlike Mercator. See Africa's real size, search countries, and download the data.",
             "keywords": "Equal Earth, Equal Earth projection, equal-area projection, Mercator, Mercator projection, world map, true size map, real size map, interactive atlas, Africa true size",
             "dateModified": "2027-01-01",
             "about": { "@type": "Thing", "name": "Equal Earth projection" },
@@ -146,7 +146,21 @@
               "@type": "DataCatalog",
               "name": "Natural Earth",
               "url": "https://www.naturalearthdata.com/"
-            }
+            },
+            "distribution": [
+              {
+                "@type": "DataDownload",
+                "name": "Countries CSV",
+                "encodingFormat": "text/csv",
+                "contentUrl": "https://trueearthmap.com/data/countries.csv"
+              },
+              {
+                "@type": "DataDownload",
+                "name": "Countries JSON",
+                "encodingFormat": "application/json",
+                "contentUrl": "https://trueearthmap.com/data/countries.json"
+              }
+            ]
           },
           {
             "@type": "FAQPage",
@@ -216,7 +230,7 @@
   <body>
     <a class="skip-link" href="#atlas-stage" data-i18n="skipToSearch">Skip to map</a>
     <header class="topbar">
-      <a class="brand" id="brand-home" href="./">
+      <a class="brand" id="brand-home" href="/">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="13" />
           <ellipse cx="16" cy="16" rx="6.5" ry="13" />
@@ -332,6 +346,26 @@
             </div>
           </div>
         </div>
+        <details class="download-menu" id="download-menu">
+          <summary class="bar-action" aria-label="Download" data-i18n-aria="download">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M8 2.5v8M5 8.2 8 11.2 11 8.2" />
+              <path d="M3 13.5h10" />
+            </svg>
+            <span class="action-label" data-i18n="download">Download</span>
+          </summary>
+          <div class="panel download-panel">
+            <p class="download-lead" data-i18n="downloadMenu">Download country data</p>
+            <a class="download-file" href="/data/countries.csv" download="equal-earth-countries.csv">
+              <span class="download-format" data-i18n="downloadCsv">CSV</span>
+              <span data-i18n="downloadCountries">All countries</span>
+            </a>
+            <a class="download-file" href="/data/countries.json" download="equal-earth-countries.json">
+              <span class="download-format" data-i18n="downloadJson">JSON</span>
+              <span data-i18n="downloadCountries">All countries</span>
+            </a>
+          </div>
+        </details>
         <button type="button" class="bar-action" id="about-open" aria-label="About" data-i18n-aria="about">
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
             <circle cx="8" cy="8" r="5.25" />
@@ -435,46 +469,79 @@
 
     <noscript>
       <article class="noscript-fallback">
-        <h2>This atlas needs JavaScript</h2>
-        <p>
+        <h2 data-i18n="noscriptTitle">This atlas needs JavaScript</h2>
+        <p data-i18n="noscriptLead">
           The interactive Equal Earth map is drawn in the browser. Turn on JavaScript to pan, zoom, and search. The
           notes and wall maps below still work.
         </p>
-        <p>Filled countries are true size. Coral stripes show how large they look on Mercator.</p>
-        <p>This is an interactive atlas. The map uses the Equal Earth projection, not Mercator.</p>
-        <p>
+        <p data-i18n="aboutP6">Filled countries are true size. Coral stripes show how large they look on Mercator.</p>
+        <p data-i18n="aboutP1">
+          This is an interactive atlas. You can pan, zoom, and search. The map uses the Equal Earth projection, not
+          Mercator.
+        </p>
+        <p data-i18n="aboutP2">
           Mercator is the usual web map method from 1569. It stretches land near the poles so compass directions stay
           straight. Greenland looks similar in size to Africa on those maps. Africa is about 14 times larger.
         </p>
-        <p>
+        <p data-i18n="aboutP3">
           An equal-area projection is a flat map that keeps true relative size. No flat map can show the Earth without a
           trade. Mercator keeps compass direction and loses size. Gall–Peters keeps size and stretches continent shapes.
           Equal Earth keeps true size with more familiar shapes.
         </p>
-        <p>
+        <p data-i18n="aboutP4">
           In September 2026, the UN General Assembly adopted Correct the Map. The resolution is a request, not a law.
           Togo and the African Union led the campaign. It asks schools, governments, and tech companies to use
           equal-area maps such as Equal Earth.
         </p>
         <p>
-          The recorded vote on 4 September 2026 was 164 in favor, 1 against (United States), and 6 abstentions (Estonia,
-          Georgia, Lithuania, Moldova, Serbia, and Ukraine).
-          <a href="https://news.un.org/en/story/2026/09/1168284">UN News report on the vote</a>.
+          <span data-i18n="noscriptVote"
+            >The recorded vote on 4 September 2026 was 164 in favor, 1 against (United States), and 6 abstentions
+            (Estonia, Georgia, Lithuania, Moldova, Serbia, and Ukraine).</span
+          >
+          <a href="https://news.un.org/en/story/2026/09/1168284" data-i18n="aboutVoteLink">UN News report on the vote</a
+          >.
         </p>
-        <p>
+        <p data-i18n="aboutP7">
           The globe is Natural Earth 1:50 million vectors drawn in Equal Earth. The original wall maps are available as
           downloads:
         </p>
         <p class="noscript-downloads">
-          <a href="maps/political.jpg" download="Equal-Earth-political-wall-map.jpg">Political wall map</a>
-          <a href="maps/physical.jpg" download="Equal-Earth-physical-wall-map.jpg">Physical wall map</a>
+          <a href="/maps/political.jpg" download="Equal-Earth-political-wall-map.jpg" data-i18n="politicalMap"
+            >Political map</a
+          >
+          <a href="/maps/physical.jpg" download="Equal-Earth-physical-wall-map.jpg" data-i18n="physicalMap"
+            >Physical map</a
+          >
         </p>
-        <p>
+        <p data-i18n="noscriptData">Country areas are also available as CSV and JSON:</p>
+        <p class="noscript-downloads">
+          <a href="/data/countries.csv" download="equal-earth-countries.csv" data-i18n="downloadCsvFile"
+            >Countries CSV</a
+          >
+          <a href="/data/countries.json" download="equal-earth-countries.json" data-i18n="downloadJsonFile"
+            >Countries JSON</a
+          >
+        </p>
+        <p data-i18n="aboutCredit">
           Equal Earth projection by Šavrič, Patterson &amp; Jenny. Political map: Tom Patterson, public domain. Physical
-          map: BMZ German edition based on Equal Earth / Natural Earth.
+          map: BMZ German edition based on Equal Earth / Natural Earth. This site does not use cookies for visit counts.
         </p>
       </article>
     </noscript>
+
+    <article class="country-static" id="country-static" hidden>
+      <h1 id="country-static-title"></h1>
+      <p id="country-static-lead" data-i18n="countryStaticLead">
+        True size on the Equal Earth atlas, compared with Mercator.
+      </p>
+      <p id="country-static-explain"></p>
+      <dl id="country-static-measures"></dl>
+      <p>
+        <a id="country-static-json" href="/data/countries.json" download data-i18n="downloadCountryJson"
+          >Download JSON</a
+        >
+      </p>
+    </article>
 
     <main>
       <section
@@ -519,6 +586,31 @@
               <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </button>
             <h2 id="info-title" tabindex="-1"></h2>
+            <div class="card-actions" id="card-actions" hidden>
+              <button type="button" class="act-btn needs-js" id="copy-link">
+                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M6.5 9.5 9.5 6.5" />
+                  <path d="M7.2 4.8 8.8 3.2a2.4 2.4 0 0 1 3.4 3.4L10.6 8.2" />
+                  <path d="M8.8 11.2 7.2 12.8a2.4 2.4 0 0 1-3.4-3.4L5.4 7.8" />
+                </svg>
+                <span class="act-label" data-i18n="copyLink">Copy link</span>
+              </button>
+              <button type="button" class="act-btn needs-js" id="copy-json">
+                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="5.25" y="5.25" width="7.5" height="8.5" rx="1" />
+                  <path d="M3.5 10.5V3.75A1.25 1.25 0 0 1 4.75 2.5H10" />
+                </svg>
+                <span class="act-label" data-i18n="copyJson">Copy JSON</span>
+              </button>
+              <a class="act-btn" id="country-json" href="/data/countries.json" download>
+                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 2.5v8M5 8.2 8 11.2 11 8.2" />
+                  <path d="M3 13.5h10" />
+                </svg>
+                <span class="act-label" data-i18n="downloadCountryJson">Download JSON</span>
+              </a>
+              <p id="copy-status" class="copy-status" role="status"></p>
+            </div>
             <p id="info-meta"></p>
             <p id="info-area"></p>
             <dl id="info-measures" hidden></dl>
@@ -752,7 +844,7 @@
           <div class="about-downloads">
             <a
               class="about-download"
-              href="maps/political.jpg"
+              href="/maps/political.jpg"
               download="Equal-Earth-political-wall-map.jpg"
               data-download-map="political"
             >
@@ -764,7 +856,7 @@
             </a>
             <a
               class="about-download"
-              href="maps/physical.jpg"
+              href="/maps/physical.jpg"
               download="Equal-Earth-physical-wall-map.jpg"
               data-download-map="physical"
             >
@@ -775,23 +867,53 @@
               <span data-i18n="physicalMap">Physical map</span>
             </a>
           </div>
+          <p data-i18n="aboutData">
+            Country areas from this atlas, as CSV and JSON. Names stay in English. Figures come from Natural Earth 1:50
+            million, public domain.
+          </p>
+          <div class="about-downloads">
+            <a class="about-download" href="/data/countries.csv" download="equal-earth-countries.csv">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 2.5v8M5 8.2 8 11.2 11 8.2" />
+                <path d="M3 13.5h10" />
+              </svg>
+              <span data-i18n="downloadCsvFile">Countries CSV</span>
+            </a>
+            <a class="about-download" href="/data/countries.json" download="equal-earth-countries.json">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 2.5v8M5 8.2 8 11.2 11 8.2" />
+                <path d="M3 13.5h10" />
+              </svg>
+              <span data-i18n="downloadJsonFile">Countries JSON</span>
+            </a>
+          </div>
           <p class="fine" data-i18n="aboutCredit">
             Equal Earth projection by Šavrič, Patterson &amp; Jenny. Political map: Tom Patterson, public domain.
             Physical map: BMZ German edition based on Equal Earth / Natural Earth. This site does not use cookies for
             visit counts.
+          </p>
+          <p class="fine">
+            <span data-i18n="aboutContact">Questions and corrections:</span>
+            <a
+              href="https://github.com/brunocabezas/equal-earth-map/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="aboutContactLink"
+              >GitHub</a
+            >.
           </p>
           <p class="fine about-version" id="about-version">Version …</p>
         </div>
       </div>
     </dialog>
 
-    <script src="dist/site-config.js"></script>
-    <script src="version.js"></script>
-    <script src="dist/analytics.js"></script>
-    <script src="vendor/d3.min.js"></script>
-    <script src="vendor/topojson.min.js"></script>
-    <script src="dist/i18n.js"></script>
-    <script src="dist/url-state.js"></script>
-    <script src="dist/app.js"></script>
+    <script src="/dist/site-config.js"></script>
+    <script src="/version.js"></script>
+    <script src="/dist/analytics.js"></script>
+    <script src="/vendor/d3.min.js"></script>
+    <script src="/vendor/topojson.min.js"></script>
+    <script src="/dist/i18n.js"></script>
+    <script src="/dist/url-state.js"></script>
+    <script src="/dist/app.js"></script>
   </body>
 </html>

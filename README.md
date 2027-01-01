@@ -1,73 +1,67 @@
-# Equal Earth Map
+<p align="center"><img src="favicon.svg" width="72" alt=""></p>
 
-Interactive, zoomable Equal Earth world map. Countries and continents keep their true relative sizes, unlike Mercator web maps.
+<h1 align="center">Equal Earth Map</h1>
 
-Live site: https://trueearthmap.com/
+<p align="center">
+  An interactive world atlas in the Equal Earth projection.<br>
+  Countries keep their true relative sizes, unlike Mercator.
+</p>
 
-## What you can do
+<p align="center">
+  <a href="https://trueearthmap.com"><b>Open the map</b></a>
+  &nbsp; <a href="#en-español">En español</a>
+  &nbsp; <a href="TECH_README.md">Technical README</a>
+</p>
 
-- **Interactive atlas** — Natural Earth 1:50 million vectors in the Equal Earth projection, with pan/zoom, search, layers, and a Mercator comparison.
-- **Wall maps** — original Patterson political map and BMZ physical map, available as downloads.
+<img src="docs/readme/opening.webp" width="100%" alt="The Equal Earth atlas on a wide screen, with Africa near the center and coral Mercator stripes over the countries.">
 
-## Git workflow
+## Why this exists
 
-Work on a topic branch, not `master`. Name branches `type/short-kebab-description`.
+A Mercator web map stretches land near the poles. Greenland can look as large as Africa, even though Africa is about 14 times larger. Equal Earth is an equal-area projection: land that is twice as large on Earth takes about twice the space on the map.
 
-| Prefix     | Use                                             |
-| ---------- | ----------------------------------------------- |
-| `feat`     | New user-facing behavior                        |
-| `fix`      | Bug fix                                         |
-| `data`     | Dataset or content changes                      |
-| `refactor` | Code change with no behaviour change            |
-| `perf`     | Faster or lighter, same behaviour               |
-| `docs`     | README, AGENTS, worklog                         |
-| `build`    | Dependencies, bundler, compile setup            |
-| `ci`       | GitHub Actions, deploy config                   |
-| `chore`    | Tooling and housekeeping that fits nowhere else |
+This atlas is for anyone who wants to see that difference, then look up a country or city. It is not an official map, and it does not set borders. Country and city names stay in English until translated place data exists.
 
-Examples: `feat/topbar-filters`, `fix/always-overlay`, `chore/unvendor-cursor-skills`.
+## Look closer
 
-Two worktrees exist so two agents can work on the same repo without sharing a directory:
+### True size, with Mercator as a comparison
 
-- `code/equal-earth-map`
-- `code/equal-earth-map-ts`
+Filled countries are true size. Coral stripes show how large the same land looks on Mercator. You can hide the stripes, blend the two maps, or put them side by side.
 
-Each session stays in the workspace it was opened in, on its own branch. Git will not check out the same branch in both worktrees.
+<img src="docs/readme/opening.webp" width="100%" alt="Coral stripes around high-latitude countries, showing how much larger Mercator draws them.">
 
-Cursor agents pick this up from `.cursor/rules/git-workflow.mdc` in every session. Shared project rules live in [`AGENTS.md`](AGENTS.md).
+### A page and figures for each country
 
-Enable the commit hooks once per clone:
+Select a country to see its true area and how Mercator changes that size. Each country also has its own page, such as [France](https://trueearthmap.com/country/france/).
 
-```bash
-git config core.hooksPath .githooks
-```
+<img src="docs/readme/country.webp" width="100%" alt="France selected on the atlas, with its true area, the Mercator comparison, and buttons to copy the link or the country JSON.">
 
-## Run locally
+### The country figures are downloadable
 
-```bash
-bun install
-bun run serve
-```
+The header Download button saves every country’s true area and Mercator ratio as CSV or JSON. The same files are linked from About. Names in the files are English, matching the map.
 
-That installs D3 and TopoJSON from npm, copies their minified files into `vendor/` (gitignored), compiles TypeScript from `src/` into `dist/`, then serves the site. Open http://127.0.0.1:8777/
+<img src="docs/readme/download.webp" width="100%" alt="The Download menu open in the top bar, with CSV and JSON files for all countries.">
 
-`bun run check` format-checks, lints, and type-checks without emitting files. `bun run check:dist` checks the built site’s weight, Content Security Policy, and WCAG 2.2 AA with axe. npm works the same way if you prefer it.
+### Made for a phone
 
-## Version in About
+The atlas opens from a shared link, pans and zooms, and keeps search, layers, and the place card on a narrow screen.
 
-GitHub Pages writes the live tag and commit into `version.js` when a release publishes the site. About shows both, so they match what GitHub actually shipped. That file is not committed with a new stamp. A push to `master` does not deploy.
+<img src="docs/readme/phone.webp" width="100%" alt="The atlas on a phone, with the compact top bar, Mercator switch, and zoom controls.">
 
-Locally it shows `local`. There is no git hook.
+## Also good to know
 
-## Data
+|                                     |                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Seven languages.**                | English, Spanish, French, Portuguese, Arabic, Chinese, and Russian. Each language has its own address. |
+| **Public-domain vectors.**          | The globe uses [Natural Earth](https://www.naturalearthdata.com/) 1:50 million data.                   |
+| **Wall maps.**                      | The Patterson political map and the BMZ physical map are available as downloads.                       |
+| **No ads, no cookies, no account.** | Visit counts use GoatCounter without cookies.                                                          |
 
-- Equal Earth projection by Bojan Šavrič, Tom Patterson, and Bernhard Jenny
-- Political wall map by Tom Patterson (public domain)
-- Physical wall map: BMZ German edition
-- Vectors: [Natural Earth](https://www.naturalearthdata.com/)
+The Equal Earth projection is by Bojan Šavrič, Tom Patterson, and Bernhard Jenny. The political wall map is by Tom Patterson. The physical wall map is the BMZ German edition.
 
-## Analytics
+Want to run it or change something? Start with the [technical README](TECH_README.md).
 
-Visit counts use [GoatCounter](https://www.goatcounter.com/) (no cookies). Create a site named `equal-earth-map`, then open https://equal-earth-map.goatcounter.com/ to see visitors.
+## En español
 
-Optional PostHog: set `posthogKey` in `src/site-config.ts`.
+**Equal Earth Map** es un atlas mundial interactivo en la proyección Equal Earth. Los países conservan su tamaño relativo real, a diferencia de Mercator. Puedes buscar un país, comparar el tamaño en Mercator y descargar las áreas en CSV o JSON.
+
+[Abrir el mapa en español](https://trueearthmap.com/es/)

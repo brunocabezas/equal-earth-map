@@ -116,7 +116,7 @@
   state.compareMode = bootUrl.compareMode;
   state.proposal = bootUrl.proposal;
   state.about = bootUrl.about;
-  state.lang = resolveAtlasLocale(bootUrl.lang);
+  state.lang = bootUrl.lang ?? localeFromAtlasPath(location.pathname);
   if (state.lang !== currentAtlasLocale()) applyAtlasLocale(state.lang);
   persistAtlasLocale(state.lang);
 
@@ -148,24 +148,38 @@
   function atlasHrefForState() {
     const search = formatAtlasSearch(state);
     const query = search ? `?${search}` : "";
-    return `${location.pathname}${query}${location.hash}`;
+    const country = state.selected ? slugifyPlaceName(state.selected) : null;
+    return `${formatAtlasPath(state.lang, country)}${query}${location.hash}`;
   }
 
   function applyDocumentTitle() {
     document.title = state.selected ? t("selectedTitle", { name: state.selected }) : t("metaTitle");
   }
 
+  function siteOrigin() {
+    const host = location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") return `${location.origin}/`;
+    return (window.EQUAL_EARTH_SITE && window.EQUAL_EARTH_SITE.siteUrl) || "https://trueearthmap.com/";
+  }
+
+  function syncHeadLinks() {
+    const country = state.selected ? slugifyPlaceName(state.selected) : null;
+    const path = formatAtlasPath(state.lang, country);
+    const canonical = new URL(path, siteOrigin()).href;
+    const canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (canonicalLink) canonicalLink.setAttribute("href", canonical);
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    if (ogUrl) ogUrl.setAttribute("content", canonical);
+  }
+
   function syncLocation(mode: "push" | "replace") {
     if (applyingUrl) return;
     applyDocumentTitle();
+    syncHeadLinks();
     const next = atlasHrefForState();
     if (`${location.pathname}${location.search}${location.hash}` === next) return;
     if (mode === "push") history.pushState(null, "", next);
     else history.replaceState(null, "", next);
-  }
-
-  if (!bootUrl.lang && state.lang !== defaultAtlasLocale()) {
-    syncLocation("replace");
   }
 
   syncSettingsChrome();
@@ -191,15 +205,7 @@
   const about = requireElement<HTMLDialogElement>("about");
 
   function atlasHomeHref(): string {
-    const host = location.hostname;
-    const origin =
-      host === "localhost" || host === "127.0.0.1"
-        ? `${location.origin}/`
-        : (window.EQUAL_EARTH_SITE && window.EQUAL_EARTH_SITE.siteUrl) || "https://trueearthmap.com/";
-    if (state.lang === defaultAtlasLocale()) return origin;
-    const url = new URL(origin);
-    url.searchParams.set("lang", state.lang);
-    return url.toString();
+    return new URL(formatAtlasPath(state.lang, null), siteOrigin()).href;
   }
 
   function refreshBrandHome() {
@@ -670,9 +676,9 @@
     if (atlasLoading) return;
     atlasLoading = true;
 
-    const countriesPreviewPromise = fetchJson<CountriesTopology>("data/countries-preview.json");
-    const countriesPromise = fetchJson<CountriesTopology>("data/countries-50m.json");
-    const placesPromise = fetchJson<Place[]>("data/places.json");
+    const countriesPreviewPromise = fetchJson<CountriesTopology>("/data/countries-preview.json");
+    const countriesPromise = fetchJson<CountriesTopology>("/data/countries-50m.json");
+    const placesPromise = fetchJson<Place[]>("/data/places.json");
 
     const stage = requireElement("atlas-stage");
     const mapCanvas = requireElement<HTMLCanvasElement>("atlas-map");
@@ -2106,6 +2112,10 @@
       state.selected = null;
       lastCity = null;
       info.hidden = true;
+      const actions = document.getElementById("card-actions");
+      if (actions) actions.hidden = true;
+      const status = document.getElementById("copy-status");
+      if (status) status.textContent = "";
       dockLegend();
       const measures = document.getElementById("info-measures");
       if (measures) {
@@ -2227,6 +2237,16 @@
         });
       }
       renderMeasures(rows);
+      const actions = document.getElementById("card-actions");
+      const jsonLink = document.getElementById("country-json");
+      const slug = slugifyPlaceName(feature.properties.name);
+      if (actions) actions.hidden = false;
+      if (jsonLink instanceof HTMLAnchorElement) {
+        jsonLink.href = `/data/countries/${slug}.json`;
+        jsonLink.setAttribute("download", `${slug}.json`);
+      }
+      const status = document.getElementById("copy-status");
+      if (status) status.textContent = "";
     }
 
     function revealPlace(focusInfo: boolean) {
@@ -2250,6 +2270,8 @@
         .join(" · ");
       renderMeasures([]);
       requireElement("info-area").textContent = "";
+      const actions = document.getElementById("card-actions");
+      if (actions) actions.hidden = true;
       syncOverlayLegendFocus();
       if (hadSelection) {
         requestPaint({ map: false });
@@ -2307,6 +2329,7 @@
         applyingUrl = false;
       }
       applyDocumentTitle();
+      syncHeadLinks();
     }
 
     function zoomToFeature(feature: CountryFeature) {
@@ -3041,8 +3064,8 @@
       waterRequested = true;
       try {
         const [lakesGeo, riversGeo] = await Promise.all([
-          fetchJson<LakeCollection>("data/lakes-50m.geojson"),
-          fetchJson<RiverCollection>("data/rivers-50m.geojson"),
+          fetchJson<LakeCollection>("/data/lakes-50m.geojson"),
+          fetchJson<RiverCollection>("/data/rivers-50m.geojson"),
         ]);
         if (!lakesGeo || !riversGeo) {
           waterRequested = false;
@@ -3138,6 +3161,7 @@
   }
 
   function openSearch() {
+    closeDownloads();
     closeSheets();
     const panel = requireElement("search-panel");
     const toggle = document.getElementById("search-toggle");
@@ -3181,6 +3205,11 @@
     }
   }
 
+  function closeDownloads() {
+    const menu = document.getElementById("download-menu");
+    if (menu instanceof HTMLDetailsElement) menu.open = false;
+  }
+
   function closeSheets(restoreFocus = false) {
     const wasOpen = Boolean(document.querySelector(".sheet.is-open"));
     document.querySelectorAll(".sheet.is-open").forEach((sheet) => sheet.classList.remove("is-open"));
@@ -3200,6 +3229,7 @@
     const sheet = requireElement(id);
     const button = document.querySelector(`[aria-controls="${id}"]`);
     const open = !sheet.classList.contains("is-open");
+    closeDownloads();
     closeSheets();
     if (open) {
       closeSearch();
@@ -3272,12 +3302,11 @@
         closeSheets(true);
         return;
       }
-      state.lang = next;
-      applyAtlasLocale(next);
+      persistAtlasLocale(next);
       track("language", { lang: next });
-      refreshBrandHome();
-      syncLocation("push");
-      closeSheets(true);
+      const country = state.selected ? slugifyPlaceName(state.selected) : null;
+      const search = formatAtlasSearch(state);
+      location.assign(`${formatAtlasPath(next, country)}${search ? `?${search}` : ""}${location.hash}`);
     });
   });
   requireElement("atlas-controls-toggle").addEventListener("click", (event) => {
@@ -3384,6 +3413,7 @@
   }
 
   document.getElementById("about-open")?.addEventListener("click", () => {
+    closeDownloads();
     state.about = true;
     openAboutDialog();
     syncLocation("push");
@@ -3475,6 +3505,12 @@
         event.preventDefault();
         return;
       }
+      const downloadMenu = document.getElementById("download-menu");
+      if (downloadMenu instanceof HTMLDetailsElement && downloadMenu.open) {
+        downloadMenu.open = false;
+        event.preventDefault();
+        return;
+      }
       if (about.open) {
         about.close();
         event.preventDefault();
@@ -3490,6 +3526,80 @@
       }
       if (dismissed) event.preventDefault();
     }
+  });
+
+  const downloadMenu = document.getElementById("download-menu");
+  downloadMenu?.addEventListener("toggle", () => {
+    if (downloadMenu instanceof HTMLDetailsElement && downloadMenu.open) {
+      closeSheets();
+      closeSearch();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!(downloadMenu instanceof HTMLDetailsElement) || !downloadMenu.open) return;
+    if (event.target instanceof Node && downloadMenu.contains(event.target)) return;
+    downloadMenu.open = false;
+  });
+  downloadMenu?.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      if (downloadMenu instanceof HTMLDetailsElement) downloadMenu.open = false;
+    });
+  });
+
+  async function copyPlain(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function setCopyStatus(message: string) {
+    const status = document.getElementById("copy-status");
+    if (status) status.textContent = message;
+  }
+
+  function countryCanonicalUrl() {
+    if (!state.selected) return new URL(formatAtlasPath(state.lang, null), siteOrigin()).href;
+    return new URL(formatAtlasPath(state.lang, slugifyPlaceName(state.selected)), siteOrigin()).href;
+  }
+
+  document.getElementById("copy-link")?.addEventListener("click", async () => {
+    const ok = await copyPlain(countryCanonicalUrl());
+    setCopyStatus(ok ? t("linkCopied") : t("copyFailed"));
+  });
+
+  document.getElementById("copy-json")?.addEventListener("click", async () => {
+    if (!state.selected) return;
+    const slug = slugifyPlaceName(state.selected);
+    const pending = fetch(`/data/countries/${slug}.json`, { signal: AbortSignal.timeout(DATA_TIMEOUT_MS) }).then(
+      async (response) => {
+        if (!response.ok) throw new Error("json");
+        return response.text();
+      },
+    );
+    let ok = false;
+    if (typeof ClipboardItem === "function" && navigator.clipboard?.write) {
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/plain": pending.then((text) => new Blob([text], { type: "text/plain" })),
+          }),
+        ]);
+        ok = true;
+      } catch {
+        ok = false;
+      }
+    }
+    if (!ok) {
+      try {
+        ok = await copyPlain(await pending);
+      } catch {
+        ok = false;
+      }
+    }
+    setCopyStatus(ok ? t("jsonCopied") : t("copyFailed"));
   });
 
   void initAtlas();

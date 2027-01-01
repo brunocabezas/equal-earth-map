@@ -57,6 +57,7 @@ jobs:
             builtAt: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           };
           EOF
+          node scripts/build-pages.mjs
       - name: Stage the static site
         run: |
           mkdir -p _site

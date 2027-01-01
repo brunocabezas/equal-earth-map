@@ -276,7 +276,7 @@ A Mercator switch on the map turns the comparison stripes on or off. The thumb s
 
 ### Language menu
 
-Ice card under the Language pill, same ice-card grammar as Layers. Opening focuses the current language with the coral ring. Items are native names (English, Español, Français, Português, العربية, 中文, Русский), never flags. The pill shows the current native name on wide viewports and the two-letter code when the bar tightens. `?lang=` keeps the choice on shared links. Arabic mirrors chrome with logical CSS; the globe itself does not flip.
+Ice card under the Language pill, same ice-card grammar as Layers. Opening focuses the current language with the coral ring. Items are native names (English, Español, Français, Português, العربية, 中文, Русский), never flags. The pill shows the current native name on wide viewports and the two-letter code when the bar tightens. Each language has its own path, such as `/es/`. Arabic mirrors chrome with logical CSS; the globe itself does not flip.
 
 ### Search list and commands
 

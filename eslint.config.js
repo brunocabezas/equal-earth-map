@@ -4,7 +4,22 @@ import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  { ignores: ["node_modules/", "dist/", "vendor/", ".tmp/", ".impeccable/"] },
+  {
+    ignores: [
+      "node_modules/",
+      "dist/",
+      "vendor/",
+      ".tmp/",
+      ".impeccable/",
+      "es/",
+      "fr/",
+      "pt/",
+      "ar/",
+      "zh/",
+      "ru/",
+      "country/",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

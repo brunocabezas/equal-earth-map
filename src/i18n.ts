@@ -14,7 +14,7 @@ const ATLAS_LOCALE_META: Record<AtlasLocaleId, AtlasLocaleMeta> = {
 const EN: AtlasMessages = {
   metaTitle: "Equal Earth Projection — Interactive True-Size World Atlas",
   metaDescription:
-    "Interactive Equal Earth projection atlas: a true-size equal-area world map, unlike Mercator. See Africa's real size, search the map, download wall maps.",
+    "Equal Earth atlas: a true-size world map, unlike Mercator. See Africa's real size, search countries, and download the data.",
   ogImageAlt: "Equal Earth projection political world map with true country sizes, unlike Mercator",
   selectedTitle: "{name} — Equal Earth Map",
   jsonLdAppDescription:
@@ -161,6 +161,36 @@ const EN: AtlasMessages = {
     "Equal Earth world map. Arrow keys pan, Enter selects the country in the center, plus and minus zoom, Escape clears the selection or leaves the map.",
   stageCenterCountry: "{name} is in the center. Press Enter to select it.",
   searchKindCountry: "Country",
+  download: "Download",
+  downloadMenu: "Download country data",
+  downloadCsv: "CSV",
+  downloadJson: "JSON",
+  downloadCountries: "All countries",
+  downloadCsvFile: "Countries CSV",
+  downloadJsonFile: "Countries JSON",
+  aboutData:
+    "Country areas from this atlas, as CSV and JSON. Names stay in English. Figures come from Natural Earth 1:50 million, public domain.",
+  aboutContact: "Questions and corrections:",
+  aboutContactLink: "GitHub",
+  copyLink: "Copy link",
+  copyJson: "Copy JSON",
+  downloadCountryJson: "Download JSON",
+  linkCopied: "Link copied",
+  jsonCopied: "JSON copied",
+  copyFailed: "Could not copy",
+  noscriptTitle: "This atlas needs JavaScript",
+  noscriptLead:
+    "The interactive Equal Earth map is drawn in the browser. Turn on JavaScript to pan, zoom, and search. The notes and wall maps below still work.",
+  noscriptVote:
+    "The recorded vote on 4 September 2026 was 164 in favor, 1 against (United States), and 6 abstentions (Estonia, Georgia, Lithuania, Moldova, Serbia, and Ukraine).",
+  noscriptData: "Country areas are also available as CSV and JSON:",
+  countryStaticLead: "True size on the Equal Earth atlas, compared with Mercator.",
+  countryDescRatio:
+    "{name} on this Equal Earth atlas covers {area} km². Mercator draws it {note}. Open the map to compare both sizes.",
+  countryDescSame:
+    "{name} covers {area} km² on this Equal Earth atlas. Near the equator, Mercator barely changes its size.",
+  countryDescShort:
+    "{name}: true area {area} km² on the Equal Earth map, with a Mercator size comparison and downloadable figures.",
   faq: [
     {
       name: "What is the Equal Earth projection?",
@@ -344,6 +374,36 @@ const ES: AtlasMessages = {
     "Mapa mundial Equal Earth. Las flechas desplazan, Intro selecciona el país del centro, más y menos acercan, Escape quita la selección o sale del mapa.",
   stageCenterCountry: "{name} está en el centro. Pulsa Intro para seleccionarlo.",
   searchKindCountry: "País",
+  download: "Descargar",
+  downloadMenu: "Descargar datos de países",
+  downloadCsv: "CSV",
+  downloadJson: "JSON",
+  downloadCountries: "Todos los países",
+  downloadCsvFile: "Países en CSV",
+  downloadJsonFile: "Países en JSON",
+  aboutData:
+    "Áreas de los países de este atlas, en CSV y JSON. Los nombres siguen en inglés. Las cifras salen de Natural Earth 1:50 millones, dominio público.",
+  aboutContact: "Preguntas y correcciones:",
+  aboutContactLink: "GitHub",
+  copyLink: "Copiar enlace",
+  copyJson: "Copiar JSON",
+  downloadCountryJson: "Descargar JSON",
+  linkCopied: "Enlace copiado",
+  jsonCopied: "JSON copiado",
+  copyFailed: "No se pudo copiar",
+  noscriptTitle: "Este atlas necesita JavaScript",
+  noscriptLead:
+    "El mapa interactivo Equal Earth se dibuja en el navegador. Activa JavaScript para desplazar, acercar y buscar. Las notas y los mapas de pared de abajo siguen funcionando.",
+  noscriptVote:
+    "La votación registrada del 4 de septiembre de 2026 fue 164 a favor, 1 en contra (Estados Unidos) y 6 abstenciones (Estonia, Georgia, Lituania, Moldavia, Serbia y Ucrania).",
+  noscriptData: "Las áreas de los países también están en CSV y JSON:",
+  countryStaticLead: "Tamaño real en el atlas Equal Earth, comparado con Mercator.",
+  countryDescRatio:
+    "{name} en este atlas Equal Earth cubre {area} km². Mercator lo dibuja {note}. Abre el mapa para comparar ambos tamaños.",
+  countryDescSame:
+    "{name} cubre {area} km² en este atlas Equal Earth. Cerca del ecuador, Mercator casi no cambia su tamaño.",
+  countryDescShort:
+    "{name}: área real {area} km² en el mapa Equal Earth, con comparación de tamaño Mercator y cifras descargables.",
   faq: [
     {
       name: "¿Qué es la proyección Equal Earth?",
@@ -528,6 +588,36 @@ const FR: AtlasMessages = {
     "Carte mondiale Equal Earth. Les flèches déplacent, Entrée sélectionne le pays au centre, plus et moins zooment, Échap efface la sélection ou quitte la carte.",
   stageCenterCountry: "{name} est au centre. Appuyez sur Entrée pour le sélectionner.",
   searchKindCountry: "Pays",
+  download: "Télécharger",
+  downloadMenu: "Télécharger les données des pays",
+  downloadCsv: "CSV",
+  downloadJson: "JSON",
+  downloadCountries: "Tous les pays",
+  downloadCsvFile: "Pays en CSV",
+  downloadJsonFile: "Pays en JSON",
+  aboutData:
+    "Surfaces des pays de cet atlas, en CSV et JSON. Les noms restent en anglais. Les chiffres viennent de Natural Earth 1:50 millions, domaine public.",
+  aboutContact: "Questions et corrections :",
+  aboutContactLink: "GitHub",
+  copyLink: "Copier le lien",
+  copyJson: "Copier le JSON",
+  downloadCountryJson: "Télécharger le JSON",
+  linkCopied: "Lien copié",
+  jsonCopied: "JSON copié",
+  copyFailed: "Copie impossible",
+  noscriptTitle: "Cet atlas a besoin de JavaScript",
+  noscriptLead:
+    "La carte Equal Earth interactive est dessinée dans le navigateur. Activez JavaScript pour déplacer, zoomer et chercher. Les notes et les cartes murales ci-dessous restent lisibles.",
+  noscriptVote:
+    "Le vote enregistré du 4 septembre 2026 était de 164 pour, 1 contre (États-Unis) et 6 abstentions (Estonie, Géorgie, Lituanie, Moldavie, Serbie et Ukraine).",
+  noscriptData: "Les surfaces des pays sont aussi disponibles en CSV et JSON :",
+  countryStaticLead: "Taille réelle sur l’atlas Equal Earth, comparée à Mercator.",
+  countryDescRatio:
+    "{name} sur cet atlas Equal Earth couvre {area} km². Mercator le dessine {note}. Ouvrez la carte pour comparer les deux tailles.",
+  countryDescSame:
+    "{name} couvre {area} km² sur cet atlas Equal Earth. Près de l’équateur, Mercator change à peine sa taille.",
+  countryDescShort:
+    "{name} : surface réelle {area} km² sur la carte Equal Earth, avec une comparaison Mercator et des chiffres à télécharger.",
   faq: [
     {
       name: "Qu’est-ce que la projection Equal Earth ?",
@@ -710,6 +800,36 @@ const PT: AtlasMessages = {
     "Mapa mundial Equal Earth. As setas deslocam, Enter seleciona o país no centro, mais e menos aproximam, Escape limpa a seleção ou sai do mapa.",
   stageCenterCountry: "{name} está no centro. Pressione Enter para selecionar.",
   searchKindCountry: "País",
+  download: "Baixar",
+  downloadMenu: "Baixar dados dos países",
+  downloadCsv: "CSV",
+  downloadJson: "JSON",
+  downloadCountries: "Todos os países",
+  downloadCsvFile: "Países em CSV",
+  downloadJsonFile: "Países em JSON",
+  aboutData:
+    "Áreas dos países deste atlas, em CSV e JSON. Os nomes ficam em inglês. Os números vêm do Natural Earth 1:50 milhões, domínio público.",
+  aboutContact: "Perguntas e correções:",
+  aboutContactLink: "GitHub",
+  copyLink: "Copiar link",
+  copyJson: "Copiar JSON",
+  downloadCountryJson: "Baixar JSON",
+  linkCopied: "Link copiado",
+  jsonCopied: "JSON copiado",
+  copyFailed: "Não foi possível copiar",
+  noscriptTitle: "Este atlas precisa de JavaScript",
+  noscriptLead:
+    "O mapa interativo Equal Earth é desenhado no navegador. Ative o JavaScript para deslocar, aproximar e pesquisar. As notas e os mapas de parede abaixo continuam disponíveis.",
+  noscriptVote:
+    "A votação registrada de 4 de setembro de 2026 foi 164 a favor, 1 contra (Estados Unidos) e 6 abstenções (Estônia, Geórgia, Lituânia, Moldávia, Sérvia e Ucrânia).",
+  noscriptData: "As áreas dos países também estão em CSV e JSON:",
+  countryStaticLead: "Tamanho real no atlas Equal Earth, comparado com o Mercator.",
+  countryDescRatio:
+    "{name} neste atlas Equal Earth cobre {area} km². O Mercator o desenha {note}. Abra o mapa para comparar os dois tamanhos.",
+  countryDescSame:
+    "{name} cobre {area} km² neste atlas Equal Earth. Perto do equador, o Mercator quase não muda o tamanho.",
+  countryDescShort:
+    "{name}: área real {area} km² no mapa Equal Earth, com comparação de tamanho no Mercator e números para baixar.",
   faq: [
     {
       name: "O que é a projeção Equal Earth?",
@@ -890,6 +1010,34 @@ const AR: AtlasMessages = {
     "خريطة العالم Equal Earth. الأسهم تحرّك، Enter يختار الدولة في الوسط، زائد وناقص للتكبير، Escape يلغي التحديد أو يغادر الخريطة.",
   stageCenterCountry: "{name} في الوسط. اضغط Enter لاختياره.",
   searchKindCountry: "دولة",
+  download: "تنزيل",
+  downloadMenu: "تنزيل بيانات الدول",
+  downloadCsv: "CSV",
+  downloadJson: "JSON",
+  downloadCountries: "كل الدول",
+  downloadCsvFile: "الدول بصيغة CSV",
+  downloadJsonFile: "الدول بصيغة JSON",
+  aboutData:
+    "مساحات الدول في هذا الأطلس بصيغتي CSV وJSON. تبقى الأسماء بالإنجليزية. الأرقام من Natural Earth بمقياس 1:50 مليون، وهي ملك عام.",
+  aboutContact: "أسئلة وتصحيحات:",
+  aboutContactLink: "GitHub",
+  copyLink: "نسخ الرابط",
+  copyJson: "نسخ JSON",
+  downloadCountryJson: "تنزيل JSON",
+  linkCopied: "تم نسخ الرابط",
+  jsonCopied: "تم نسخ JSON",
+  copyFailed: "تعذّر النسخ",
+  noscriptTitle: "هذا الأطلس يحتاج إلى JavaScript",
+  noscriptLead:
+    "تُرسم خريطة Equal Earth التفاعلية في المتصفح. فعّل JavaScript للتحريك والتكبير والبحث. الملاحظات وخرائط الجدار أدناه تبقى متاحة.",
+  noscriptVote:
+    "كان التصويت المسجّل في 4 سبتمبر 2026: 164 مع القرار، و1 ضد (الولايات المتحدة)، و6 امتناع (إستونيا وجورجيا وليتوانيا ومولدوفا وصربيا وأوكرانيا).",
+  noscriptData: "مساحات الدول متاحة أيضاً بصيغتي CSV وJSON:",
+  countryStaticLead: "الحجم الحقيقي في أطلس Equal Earth، مقارنة بمركاتور.",
+  countryDescRatio:
+    "{name} في أطلس Equal Earth هذا تغطي {area} كم². يرسمها مركاتور {note}. افتح الخريطة لمقارنة الحجمين.",
+  countryDescSame: "{name} تغطي {area} كم² في أطلس Equal Earth هذا. قرب خط الاستواء، مركاتور لا يكاد يغيّر حجمها.",
+  countryDescShort: "{name}: المساحة الحقيقية {area} كم² على خريطة Equal Earth، مع مقارنة حجم مركاتور وأرقام للتنزيل.",
   faq: [
     {
       name: "ما مسقط Equal Earth؟",
@@ -1068,6 +1216,34 @@ const ZH: AtlasMessages = {
   stageAriaPlain: "Equal Earth 世界地图。方向键平移，Enter 选择中心国家，加减号缩放，Escape 清除选择或离开地图。",
   stageCenterCountry: "{name} 在中心。按 Enter 选择。",
   searchKindCountry: "国家",
+  download: "下载",
+  downloadMenu: "下载国家数据",
+  downloadCsv: "CSV",
+  downloadJson: "JSON",
+  downloadCountries: "全部国家",
+  downloadCsvFile: "国家 CSV",
+  downloadJsonFile: "国家 JSON",
+  aboutData: "本图集中的国家面积，提供 CSV 和 JSON。名称保持英文。数字来自 Natural Earth 1:50 million，属于公有领域。",
+  aboutContact: "问题和更正：",
+  aboutContactLink: "GitHub",
+  copyLink: "复制链接",
+  copyJson: "复制 JSON",
+  downloadCountryJson: "下载 JSON",
+  linkCopied: "已复制链接",
+  jsonCopied: "已复制 JSON",
+  copyFailed: "无法复制",
+  noscriptTitle: "本地图集需要 JavaScript",
+  noscriptLead: "互动 Equal Earth 地图在浏览器中绘制。请打开 JavaScript 以平移、缩放和搜索。下方说明和墙图仍可阅读。",
+  noscriptVote:
+    "2026年9月4日的记录表决为：164票赞成，1票反对（美国），6票弃权（爱沙尼亚、格鲁吉亚、立陶宛、摩尔多瓦、塞尔维亚和乌克兰）。",
+  noscriptData: "国家面积也可下载为 CSV 和 JSON：",
+  countryStaticLead: "Equal Earth 图集上的真实面积，并与墨卡托对照。",
+  countryDescRatio:
+    "{name} 在这张 Equal Earth 地图集上的真实面积为 {area} 平方公里。墨卡托把它画成{note}。打开地图比较两种大小，并下载该国的面积数字。",
+  countryDescSame:
+    "{name} 在这张 Equal Earth 地图集上的面积为 {area} 平方公里。靠近赤道时，墨卡托几乎不改变它的大小。可打开地图查看并下载数字。",
+  countryDescShort:
+    "{name}：Equal Earth 地图上的真实面积 {area} 平方公里，并附墨卡托大小对照、可下载数字，以及与常见世界地图的比较。",
   faq: [
     {
       name: "什么是 Equal Earth 投影？",
@@ -1250,6 +1426,36 @@ const RU: AtlasMessages = {
     "Карта мира Equal Earth. Стрелки двигают, Enter выбирает страну в центре, плюс и минус масштабируют, Escape снимает выбор или покидает карту.",
   stageCenterCountry: "{name} в центре. Нажмите Enter, чтобы выбрать.",
   searchKindCountry: "Страна",
+  download: "Скачать",
+  downloadMenu: "Скачать данные о странах",
+  downloadCsv: "CSV",
+  downloadJson: "JSON",
+  downloadCountries: "Все страны",
+  downloadCsvFile: "Страны в CSV",
+  downloadJsonFile: "Страны в JSON",
+  aboutData:
+    "Площади стран этого атласа в CSV и JSON. Названия остаются на английском. Цифры взяты из Natural Earth 1:50 млн, общественное достояние.",
+  aboutContact: "Вопросы и исправления:",
+  aboutContactLink: "GitHub",
+  copyLink: "Скопировать ссылку",
+  copyJson: "Скопировать JSON",
+  downloadCountryJson: "Скачать JSON",
+  linkCopied: "Ссылка скопирована",
+  jsonCopied: "JSON скопирован",
+  copyFailed: "Не удалось скопировать",
+  noscriptTitle: "Этому атласу нужен JavaScript",
+  noscriptLead:
+    "Интерактивная карта Equal Earth рисуется в браузере. Включите JavaScript, чтобы двигать, масштабировать и искать. Заметки и настенные карты ниже остаются доступны.",
+  noscriptVote:
+    "Зафиксированное голосование 4 сентября 2026 года: 164 за, 1 против (США) и 6 воздержались (Эстония, Грузия, Литва, Молдова, Сербия и Украина).",
+  noscriptData: "Площади стран также доступны в CSV и JSON:",
+  countryStaticLead: "Истинный размер в атласе Equal Earth в сравнении с Меркатором.",
+  countryDescRatio:
+    "{name} в этом атласе Equal Earth занимает {area} км². Меркатор рисует эту страну {note}. Откройте карту, чтобы сравнить оба размера.",
+  countryDescSame:
+    "{name} занимает {area} км² в этом атласе Equal Earth. У экватора Меркатор почти не меняет её размер.",
+  countryDescShort:
+    "{name}: истинная площадь {area} км² на карте Equal Earth, со сравнением размера на Меркаторе и цифрами для скачивания.",
   faq: [
     {
       name: "Что такое проекция Equal Earth?",
@@ -1337,6 +1543,11 @@ function localeFromSearch(search: string): AtlasLocaleId | null {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const raw = params.get("lang");
   return raw && isAtlasLocale(raw) ? raw : null;
+}
+
+function localeFromPath(pathname: string): AtlasLocaleId {
+  const first = pathname.split("/").filter(Boolean)[0];
+  return first && isAtlasLocale(first) ? first : "en";
 }
 
 function storedAtlasLocale(): AtlasLocaleId | null {
@@ -1489,4 +1700,4 @@ function onAtlasLocaleChange(listener: (id: AtlasLocaleId) => void) {
   atlasLocaleListeners.push(listener);
 }
 
-applyAtlasLocale(resolveAtlasLocale(localeFromSearch(location.search)), { persist: false });
+applyAtlasLocale(localeFromPath(location.pathname), { persist: false });

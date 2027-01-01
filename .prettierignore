@@ -10,3 +10,10 @@ data/
 maps/
 fonts/
 *.min.js
+es/
+fr/
+pt/
+ar/
+zh/
+ru/
+country/

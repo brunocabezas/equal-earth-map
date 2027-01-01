@@ -181,6 +181,30 @@ interface AtlasMessages {
   stageAriaPlain: string;
   stageCenterCountry: string;
   searchKindCountry: string;
+  download: string;
+  downloadMenu: string;
+  downloadCsv: string;
+  downloadJson: string;
+  downloadCountries: string;
+  downloadCsvFile: string;
+  downloadJsonFile: string;
+  aboutData: string;
+  aboutContact: string;
+  aboutContactLink: string;
+  copyLink: string;
+  copyJson: string;
+  downloadCountryJson: string;
+  linkCopied: string;
+  jsonCopied: string;
+  copyFailed: string;
+  noscriptTitle: string;
+  noscriptLead: string;
+  noscriptVote: string;
+  noscriptData: string;
+  countryStaticLead: string;
+  countryDescRatio: string;
+  countryDescSame: string;
+  countryDescShort: string;
   faq: AtlasFaqItem[];
 }
 

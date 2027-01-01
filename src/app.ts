@@ -554,8 +554,9 @@
     return commands.filter((command) => command.available?.() ?? true);
   }
 
+  /** Text as people type it: no accents, no capitals. Unlike é, ø has no accent to take off. */
   function foldText(text: string) {
-    return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ø/g, "o");
   }
 
   /** Every typed word starts a word of the command, in the page's language or in English. */
@@ -2280,13 +2281,13 @@
     }
 
     function search(query: string) {
-      const q = query.trim().toLowerCase();
+      const q = foldText(query.trim());
       if (!q) {
         showResults(suggestions(), "");
         return;
       }
       if (q.startsWith("/")) {
-        const typed = q.slice(1).trim();
+        const typed = query.trim().slice(1).trim();
         showResults(
           atlasCommands().filter((command) => matchesCommand(command, typed)).map(commandRow),
           t("commandEmpty", { query: typed })
@@ -2297,8 +2298,8 @@
         ? []
         : atlasCommands().filter((command) => matchesCommand(command, q)).slice(0, 3).map(commandRow);
       const places = [
-        ...countries.features.filter((d) => d.properties.name.toLowerCase().includes(q)).slice(0, 6).map(countryRow),
-        ...placeList.filter((d) => d.name.toLowerCase().includes(q)).slice(0, 6).map(cityRow)
+        ...countries.features.filter((d) => foldText(d.properties.name).includes(q)).slice(0, 6).map(countryRow),
+        ...placeList.filter((d) => foldText(d.name).includes(q)).slice(0, 6).map(cityRow)
       ].slice(0, 8 - actions.length);
       showResults([...places, ...actions], t("searchEmpty", { query: query.trim() }));
     }

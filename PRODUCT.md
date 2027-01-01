@@ -28,7 +28,7 @@ Used in a browser on phone or desktop, often after looking at a conventional web
 - Language switcher: English, Spanish, French, Portuguese, Arabic, Chinese, and Russian. UI chrome, About, and metadata switch; country and city names stay in English until translated place data exists. Each language has its own path (`/`, `/es/`, …). First visit can follow the browser language. No cookies.
 - Each country has its own page, with true area and the Mercator comparison in the HTML.
 - Country areas download as CSV and JSON. Wall maps: Patterson political and BMZ physical sheets as downloads.
-- Public name is Equal Earth / Equal Earth Map. trueearthmap.com is the URL, not the product name.
+- Public name is Equal Earth / Equal Earth Map. equalearthatlas.com is the URL, not the product name.
 - Free: no account, no paywall.
 - Visit counting uses GoatCounter with no cookies. Do not introduce cookie-based analytics for that job.
 - Currently a static HTML/CSS/JS site on GitHub Pages. A backend was not ruled out.
@@ -44,7 +44,7 @@ Equal Earth / Equal Earth Map. Equal Earth is the default projection.
 - Natural Earth 1:50 million vectors (`data/`)
 - Patterson political wall map, public domain (`maps/political.jpg`)
 - BMZ physical Equal Earth map (`maps/physical.jpg`)
-- Live site: https://trueearthmap.com/
+- Live site: https://equalearthatlas.com/
 - No testimonials, press quotes, or usage metrics are in the repo; do not invent them
 
 ## Product Principles

@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://trueearthmap.com"><b>Open the map</b></a>
+  <a href="https://equalearthatlas.com"><b>Open the map</b></a>
   &nbsp; <a href="#en-español">En español</a>
   &nbsp; <a href="TECH_README.md">Technical README</a>
 </p>
@@ -31,7 +31,7 @@ Filled countries are true size. Coral stripes show how large the same land looks
 
 ### A page and figures for each country
 
-Select a country to see its true area and how Mercator changes that size. Each country also has its own page, such as [France](https://trueearthmap.com/country/france/).
+Select a country to see its true area and how Mercator changes that size. Each country also has its own page, such as [France](https://equalearthatlas.com/country/france/).
 
 <img src="docs/readme/country.webp" width="100%" alt="France selected on the atlas, with its true area, the Mercator comparison, and buttons to copy the link or the country JSON.">
 
@@ -64,4 +64,4 @@ Want to run it or change something? Start with the [technical README](TECH_READM
 
 **Equal Earth Map** es un atlas mundial interactivo en la proyección Equal Earth. Los países conservan su tamaño relativo real, a diferencia de Mercator. Puedes buscar un país, comparar el tamaño en Mercator y descargar las áreas en CSV o JSON.
 
-[Abrir el mapa en español](https://trueearthmap.com/es/)
+[Abrir el mapa en español](https://equalearthatlas.com/es/)

@@ -8,7 +8,7 @@ import * as d3 from "d3";
 import * as topojson from "topojson-client";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const SITE = "https://trueearthmap.com";
+const SITE = "https://equalearthatlas.com";
 const UPDATED = "2027-01-01";
 const LICENSE = "https://creativecommons.org/publicdomain/zero/1.0/";
 const LOCALES = ["en", "es", "fr", "pt", "ar", "zh", "ru"];

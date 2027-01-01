@@ -1,6 +1,6 @@
 (() => {
   const site = {
-    siteUrl: "https://trueearthmap.com/",
+    siteUrl: "https://equalearthatlas.com/",
     githubRepo: "brunocabezas/equal-earth-map",
     goatCounter: "equal-earth-map",
     posthogKey: "",

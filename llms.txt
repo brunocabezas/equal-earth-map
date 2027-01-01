@@ -1,5 +1,5 @@
 # Equal Earth Map
-https://trueearthmap.com/
+https://equalearthatlas.com/
 
 > A free interactive world atlas that uses the Equal Earth projection, an equal-area map. Countries keep their true relative sizes, unlike Mercator web maps.
 
@@ -13,14 +13,14 @@ Equal Earth is an equal-area pseudocylindrical map projection by Bojan Šavrič,
 On 4 September 2026 the UN General Assembly adopted Correct the Map by 164 votes to 1, with 6 abstentions. The resolution is a request, not a law. It asks schools, governments, and tech companies to use equal-area map projections such as Equal Earth when they compare country size. Source: https://news.un.org/en/story/2026/09/1168284
 
 ## Open this atlas
-- Home: https://trueearthmap.com/
-- About: https://trueearthmap.com/?about=open
-- Spanish: https://trueearthmap.com/es/
-- French: https://trueearthmap.com/fr/
-- Portuguese: https://trueearthmap.com/pt/
-- Arabic: https://trueearthmap.com/ar/
-- Chinese: https://trueearthmap.com/zh/
-- Russian: https://trueearthmap.com/ru/
-- Country pages: https://trueearthmap.com/country/france/
-- Countries CSV: https://trueearthmap.com/data/countries.csv
-- Countries JSON: https://trueearthmap.com/data/countries.json
+- Home: https://equalearthatlas.com/
+- About: https://equalearthatlas.com/?about=open
+- Spanish: https://equalearthatlas.com/es/
+- French: https://equalearthatlas.com/fr/
+- Portuguese: https://equalearthatlas.com/pt/
+- Arabic: https://equalearthatlas.com/ar/
+- Chinese: https://equalearthatlas.com/zh/
+- Russian: https://equalearthatlas.com/ru/
+- Country pages: https://equalearthatlas.com/country/france/
+- Countries CSV: https://equalearthatlas.com/data/countries.csv
+- Countries JSON: https://equalearthatlas.com/data/countries.json

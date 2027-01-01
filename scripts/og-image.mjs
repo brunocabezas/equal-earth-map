@@ -77,7 +77,7 @@ try {
       <div class="band">
         <div>
           <h1>Equal Earth</h1>
-          <p>trueearthmap.com · True-size world atlas</p>
+          <p>equalearthatlas.com · True-size world atlas</p>
         </div>
         <div class="cta">Explore the map</div>
       </div>

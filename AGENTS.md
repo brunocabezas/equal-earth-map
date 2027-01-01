@@ -1,6 +1,6 @@
 # Equal Earth Map
 
-Interactive Equal Earth world atlas at https://trueearthmap.com/. Equal Earth is the home view; Mercator is a comparison overlay. Static HTML/CSS/TypeScript, no client framework. Serve with `bun run serve` on port 8777.
+Interactive Equal Earth world atlas at https://equalearthatlas.com/. Equal Earth is the home view; Mercator is a comparison overlay. Static HTML/CSS/TypeScript, no client framework. Serve with `bun run serve` on port 8777.
 
 ## Shared guidelines
 

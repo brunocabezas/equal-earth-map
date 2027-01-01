@@ -82,6 +82,11 @@ interface AtlasMessages {
   searchPlaceholder: string;
   searchResults: string;
   searchEmpty: string;
+  commandOn: string;
+  commandOff: string;
+  commandAll: string;
+  commandKeys: string;
+  commandEmpty: string;
   layers: string;
   closeLayers: string;
   mapLayers: string;
@@ -223,17 +228,22 @@ type CountryCollection = GeoJSON.FeatureCollection<GeoJSON.Geometry, CountryProp
 type LakeCollection = GeoJSON.FeatureCollection<GeoJSON.Geometry, LakeProps> & { features: LakeFeature[] };
 type RiverCollection = GeoJSON.FeatureCollection<GeoJSON.Geometry, RiverProps> & { features: RiverFeature[] };
 
-type CountryHit = {
-  kind: "country";
+/** A button or checkbox already on the page that search can press by name. */
+interface AtlasCommand {
+  control: string;
+  label: (copy: AtlasMessages) => string;
+  group?: (copy: AtlasMessages) => string;
+  /** Other words people may type for it. */
+  words?: string;
+  on?: () => boolean;
+  available?: () => boolean;
+}
+
+interface SearchRow {
   name: string;
-  feature: CountryFeature;
-};
-
-type CityHit = Place & {
-  kind: "city";
-};
-
-type SearchHit = CountryHit | CityHit;
+  meta: string;
+  run: () => void;
+}
 
 interface SizeStats {
   trueKm2: number;

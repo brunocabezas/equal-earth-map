@@ -1382,6 +1382,10 @@ body.search-open .map-chrome.right {
   opacity: 1;
 }
 
+.search-key {
+  display: none;
+}
+
 .search-field:focus-within {
   box-shadow: 0 0 0 2px var(--accent);
 }
@@ -2250,6 +2254,29 @@ body:has(#about[open]) .map-chrome {
 
   .check {
     min-height: 44px;
+  }
+}
+
+/* Shown where there is likely a keyboard, until the field is in use. */
+@media (min-width: 45.0625em) and (hover: hover) and (pointer: fine) {
+  .search-key {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: var(--type-meta);
+    line-height: 1;
+  }
+
+  .search-field:focus-within .search-key,
+  #search:not(:placeholder-shown) ~ .search-key,
+  .keys-off .search-key {
+    display: none;
   }
 }
 

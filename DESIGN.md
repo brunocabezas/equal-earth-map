@@ -264,6 +264,11 @@ A Mercator switch on the map turns the comparison stripes on or off. The thumb s
 ### Language menu
 Ice card under the Language pill, same ice-card grammar as Layers. Opening focuses the current language with the coral ring. Items are native names (English, Español, Français, Português, العربية, 中文, Русский), never flags. The pill shows the current native name on wide viewports and the two-letter code when the bar tightens. `?lang=` keeps the choice on shared links. Arabic mirrors chrome with logical CSS; the globe itself does not flip.
 
+### Search list and commands
+The list opens as soon as the field has focus: three of the countries Mercator stretches most, then the other comparison types, the Mercator switch, Cities, and All commands. Typing finds countries and cities first, then up to three matching commands. Starting with `/` lists only commands. A command presses a control that is already on the page (comparison types, layers, centering, reset, About, languages), so search never holds an action that has no button. Each row is a name over a meta line with its group, plus On when it is active. Arrow keys move through the list, Enter runs the first match, and Tab goes past it.
+
+`/` opens search from anywhere outside a text field, and Escape goes back to where the reader was. With a mouse and a wide screen, a small `/` key in a hairline box sits at the end of the empty field. The Single-key shortcuts command turns off `/`, `+`, `-`, and `0` for people who use speech input (WCAG 2.1.4), and hides that key.
+
 ### Compact search
 On desktop the night bar has only the ice search field, not a separate Search button. On ≤720px that field hides and a Search icon sits before Layers; it opens the same ice field as a layer above the map. At 360px and below Layers and About also go icon-only; Mercator keeps the word Mercator beside the switch. Escape and tapping the dimmed map close it.
 

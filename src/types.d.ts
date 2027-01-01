@@ -328,9 +328,6 @@ interface PairHalf {
   middle: [number, number];
   /** x, y, width, height */
   frame: [number, number, number, number];
-  label: "morphMercator" | "morphEqualEarth";
-  labelAt: [number, number];
-  labelAlign: "left" | "right";
 }
 
 interface GhostLayer {

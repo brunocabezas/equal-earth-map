@@ -600,6 +600,44 @@ main {
   pointer-events: none;
 }
 
+/* Which map is which in Pair. Kept away from the corner where the place card opens. */
+.pair-name {
+  display: none;
+  position: absolute;
+  top: 10px;
+  z-index: 1;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-shadow: 0 0 2px var(--paper), 0 0 4px var(--paper), 0 0 6px var(--paper);
+  pointer-events: none;
+}
+
+.is-pair .pair-name {
+  display: block;
+}
+
+.pair-name.is-mercator {
+  right: calc(50% + 16px);
+}
+
+.pair-name.is-equal-earth {
+  left: calc(50% + 16px);
+}
+
+.is-stacked .pair-name {
+  right: auto;
+  left: auto;
+  inset-inline-end: 16px;
+}
+
+.is-stacked .pair-name.is-equal-earth {
+  top: calc(50% + 14px);
+}
+
 .panel.morph-panel {
   width: min(100%, 22rem);
   padding: 8px 12px;
@@ -1314,13 +1352,14 @@ body.search-open .map-chrome.right {
   padding-inline-end: 36px;
 }
 
-/* In Pair on a phone the full card would hide the Mercator half, so it keeps the name and the difference. */
+/* In Pair, the full card would hide a small Mercator half and the map names, so it keeps the name and the difference. */
 #atlas-stage.is-pair ~ .map-chrome.left #info-area,
 #atlas-stage.is-pair ~ .map-chrome.left #info-measures > div:not(:last-child) {
   display: none;
 }
 
 #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
+  max-width: min(268px, calc(100% - 6.75rem));
   padding-inline-end: 56px;
 }
 
@@ -2036,16 +2075,9 @@ body:has(#about[open]) .map-chrome {
     min-height: 0;
   }
 
-  #atlas-stage.is-pair ~ .map-chrome.left #info-area:not(:empty) {
-    display: block;
-  }
-
   #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
-    padding-inline-end: 36px;
-  }
-
-  #atlas-stage.is-pair ~ .map-chrome.left #info-measures > div:not(:last-child) {
-    display: grid;
+    width: max-content;
+    max-width: calc(50vw - 9rem);
   }
 
   .map-chrome.bottom-right {
@@ -2212,6 +2244,20 @@ body:has(#about[open]) .map-chrome {
   .bar-btn .label-short,
   .lang-toggle .label-short { display: none; }
   .bar-btn { padding: 0 10px 0 12px; }
+
+  #atlas-stage.is-pair ~ .map-chrome.left #info-area:not(:empty) {
+    display: block;
+  }
+
+  #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
+    width: auto;
+    max-width: none;
+    padding-inline-end: 36px;
+  }
+
+  #atlas-stage.is-pair ~ .map-chrome.left #info-measures > div:not(:last-child) {
+    display: grid;
+  }
 }
 
 @media (pointer: coarse) {

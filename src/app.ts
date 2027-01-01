@@ -359,7 +359,17 @@
     };
   }
 
-  function projectionExtent(width: number, height: number): [[number, number], [number, number]] {
+  // Kept until the next refit: an open place card must not rescale the map in the middle of a drag or a switch.
+  let fittedStage: { width: number; height: number; extent: [[number, number], [number, number]] } | null = null;
+
+  function projectionExtent(width: number, height: number) {
+    if (fittedStage?.width !== width || fittedStage.height !== height) {
+      fittedStage = { width, height, extent: measureExtent(width, height) };
+    }
+    return fittedStage.extent;
+  }
+
+  function measureExtent(width: number, height: number): [[number, number], [number, number]] {
     const pad = 18;
     const extent: [[number, number], [number, number]] = [[pad, pad], [width - pad, height - pad]];
     const view = atlasView.getBoundingClientRect();
@@ -374,12 +384,16 @@
     return extent;
   }
 
+  /** Fitted before it is turned: a turned world outline is cut at the date line and measures too narrow. */
+  function fitMercator(extent: [[number, number], [number, number]]) {
+    return d3.geoMercator().fitExtent(extent, mercatorWorld());
+  }
+
   function makeProjection(name: ProjectionName, width: number, height: number) {
     const rotate = projectionRotate();
     const extent = projectionExtent(width, height);
     if (name === "mercator") {
-      const projection = d3.geoMercator().rotate(rotate);
-      projection.fitExtent(extent, mercatorWorld());
+      const projection = fitMercator(extent).rotate(rotate);
       pinExtentCenter(projection, extent);
       const extra = Math.max(width, height) * 2;
       projection.clipExtent([
@@ -411,13 +425,25 @@
   }
 
   function blendRaw(t: number) {
-    return (lambda: number, phi: number): [number, number] => {
+    const project = (lambda: number, phi: number): [number, number] => {
       const mercPhi = Math.max(-BLEND_MAX_LAT, Math.min(BLEND_MAX_LAT, phi));
       const merc = d3.geoMercatorRaw(lambda, mercPhi);
       const equal = d3.geoEqualEarthRaw(lambda, phi);
       const u = 1 - t;
       return [u * equal[0] + t * merc[0], u * equal[1] + t * merc[1]];
     };
+    // Needed to know which place is in the middle. y only depends on latitude and grows with it, x is proportional to longitude.
+    const invert = (x: number, y: number): [number, number] => {
+      let south = -Math.PI / 2;
+      let north = Math.PI / 2;
+      for (let i = 0; i < 40; i += 1) {
+        const middle = (south + north) / 2;
+        if (project(0, middle)[1] < y) south = middle;
+        else north = middle;
+      }
+      return [x / project(1, south)[0], south];
+    };
+    return Object.assign(project, { invert });
   }
 
   function makeBlendProjection(t: number, width: number, height: number) {
@@ -440,11 +466,7 @@
     extent: [[number, number], [number, number]]
   ) {
     const rotate = projectionRotate();
-    if (name === "mercator") {
-      const projection = d3.geoMercator().rotate(rotate);
-      projection.fitExtent(extent, mercatorWorld());
-      return projection;
-    }
+    if (name === "mercator") return fitMercator(extent).rotate(rotate);
     return d3.geoEqualEarth().rotate(rotate).fitExtent(extent, { type: "Sphere" });
   }
 
@@ -579,10 +601,40 @@
       return state.proposal !== "pair" && worldView();
     }
 
-    function turnBy(deltaLon: number, draft = false) {
+    function turnBy(deltaLon: number) {
       state.turnLon += deltaLon;
-      refreshShapes({ draft });
+      refreshShapes();
       requestPaint();
+    }
+
+    /** Equal Earth shows the whole globe at once; on the way to Mercator there is more map above and below. */
+    function canTiltCanvas() {
+      return canTurnCanvas() && state.proposal === "morph" && state.morphT > 0.001;
+    }
+
+    /** The transform that leaves the whole map in place, zoomed about its own middle. */
+    function homeView(k: number) {
+      const [x, y] = projection([state.center - state.turnLon, 0]) ?? [width / 2, height / 2];
+      return d3.zoomIdentity.translate(x * (1 - k), y * (1 - k)).scale(k);
+    }
+
+    /** The transform that puts a place in the middle of the stage. */
+    function viewOn(lonlat: [number, number], k: number) {
+      const xy = projection(lonlat);
+      return validPoint(xy)
+        ? d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-xy[0], -xy[1])
+        : null;
+    }
+
+    /** Moves the map up or down by `dy` pixels, never past its top or bottom edge. */
+    function tiltedView(from: ZoomTransform, dy: number) {
+      const home = homeView(from.k);
+      const lon = state.center - state.turnLon;
+      const top = projection([lon, 84]);
+      const bottom = projection([lon, -84]);
+      const limit = top && bottom ? (bottom[1] - top[1]) / 2 * from.k : 0;
+      const y = Math.max(-limit, Math.min(limit, from.y + dy - home.y));
+      return d3.zoomIdentity.translate(from.x, home.y + y).scale(from.k);
     }
     let hoverName: string | null = null;
     let overlayFrame = 0;
@@ -692,6 +744,10 @@
       if (!width || !height) return;
       const pan = 64;
       const k = currentTransform.k || 1;
+      if (event.key.startsWith("Arrow") && state.proposal === "pair" && worldView()) {
+        event.preventDefault();
+        return;
+      }
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         if (canTurnCanvas()) turnBy(12);
@@ -702,13 +758,15 @@
         else d3.select(stage).call(zoom.translateBy, -pan / k, 0);
       } else if (event.key === "ArrowUp") {
         event.preventDefault();
-        d3.select(stage).call(zoom.translateBy, 0, pan / k);
+        if (canTiltCanvas()) d3.select(stage).call(zoom.transform, tiltedView(currentTransform, pan));
+        else if (!canTurnCanvas()) d3.select(stage).call(zoom.translateBy, 0, pan / k);
       } else if (event.key === "ArrowDown") {
         event.preventDefault();
-        d3.select(stage).call(zoom.translateBy, 0, -pan / k);
+        if (canTiltCanvas()) d3.select(stage).call(zoom.transform, tiltedView(currentTransform, -pan));
+        else if (!canTurnCanvas()) d3.select(stage).call(zoom.translateBy, 0, -pan / k);
       } else if (event.key === "Enter") {
         event.preventDefault();
-        const hit = countryAt(width / 2, height / 2);
+        const hit = countryInCenter();
         if (hit) selectCountry(hit.feature, true);
       } else if (event.key === "Escape") {
         event.preventDefault();
@@ -973,13 +1031,13 @@
       };
     }
 
-    function overlayFocusItems() {
+    function overlayFocusItems(set: ShapeSet = shapes) {
       const items: CountryCacheItem[] = [];
       const seen = new Set<string>();
       for (const name of [state.selected, hoverName]) {
         if (!name || seen.has(name)) continue;
         seen.add(name);
-        const item = shapes.byName.get(name);
+        const item = set.byName.get(name);
         if (item) items.push(item);
       }
       return items;
@@ -1199,34 +1257,77 @@
       const top = 12;
       const gap = 10;
       const split = stacked ? top + (height - top) / 2 : width / 2;
-      const mercator = makeFittedProjection("mercator", stacked
+      const mercatorArea: [[number, number], [number, number]] = stacked
         ? [[12, top + 16], [width - 12, split - gap]]
-        : [[12, top + 16], [split - gap, height - 12]]);
-      const equalEarth = makeFittedProjection("equalEarth", stacked
+        : [[12, top + 16], [split - gap, height - 12]];
+      const equalEarthArea: [[number, number], [number, number]] = stacked
         ? [[12, split + gap + 16], [width - 12, height - 12]]
-        : [[split + gap, top + 16], [width - 12, height - 12]]);
-      // The same Equal Earth shapes as the full map, drawn smaller.
-      const scale = equalEarth.scale() / projection.scale();
-      const from = projection.translate();
-      const to = equalEarth.translate();
+        : [[split + gap, top + 16], [width - 12, height - 12]];
+      const middle = ([[x0, y0], [x1, y1]]: [[number, number], [number, number]]): [number, number] =>
+        [(x0 + x1) / 2, (y0 + y1) / 2];
       return [
         {
-          shapes: shapesFor(mercator, "mercator"),
-          view: d3.zoomIdentity,
-          contains: (x, y) => (stacked ? y < split : x < split),
+          shapes: shapesFor(makeFittedProjection("mercator", mercatorArea), "mercator"),
+          scale: 1,
+          middle: middle(mercatorArea),
+          frame: stacked ? [0, 0, width, split] : [0, 0, split, height],
           label: "morphMercator",
           labelAt: [16, top + 12]
         },
         {
+          // The same Equal Earth shapes as the full map, drawn smaller.
           shapes,
-          view: d3.zoomIdentity
-            .translate(to[0] - from[0] * scale, to[1] - from[1] * scale)
-            .scale(scale),
-          contains: () => true,
+          scale: makeFittedProjection("equalEarth", equalEarthArea).scale() / projection.scale(),
+          middle: middle(equalEarthArea),
+          frame: stacked ? [0, split, width, height - split] : [split, 0, width - split, height],
           label: "morphEqualEarth",
           labelAt: stacked ? [16, split + 12] : [split + 16, top + 12]
         }
       ];
+    }
+
+    /** The place in the middle of the stage, or the nearest point of the globe when the middle is off it. */
+    function placeInMiddle(): [number, number] {
+      const lon = state.center - state.turnLon;
+      const home: [number, number] = [lon, 0];
+      if (worldView()) return home;
+      const origin = projection(home);
+      const north = projection([lon, 89]);
+      const middle = currentTransform.invert([width / 2, height / 2]);
+      if (!origin || !north || !projection.invert) return home;
+      const reach = origin[1] - north[1];
+      const y = Math.max(origin[1] - reach, Math.min(origin[1] + reach, middle[1]));
+      const lat = projection.invert([origin[0], y])?.[1] ?? 0;
+      const halfWidth = Math.abs((projection([lon + 179.9, lat]) ?? origin)[0] - origin[0]);
+      const x = Math.max(origin[0] - halfWidth, Math.min(origin[0] + halfWidth, middle[0]));
+      return projection.invert([x, y]) ?? home;
+    }
+
+    /** Pair has no view of its own: both halves show the place and the zoom of the full map. */
+    function pairViews() {
+      const [lon, lat] = placeInMiddle();
+      return pairHalves.flatMap((half) => {
+        const xy = half.shapes.projection([lon, Math.max(-82, Math.min(82, lat))]);
+        if (!validPoint(xy)) return [];
+        const view = d3.zoomIdentity
+          .translate(...half.middle)
+          .scale(half.scale * currentTransform.k)
+          .translate(-xy[0], -xy[1]);
+        return [{ half, view }];
+      });
+    }
+
+    function inPairHalves(ctx: CanvasRenderingContext2D, draw: (half: PairHalf, view: ZoomTransform) => void) {
+      for (const { half, view } of pairViews()) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(...half.frame);
+        ctx.clip();
+        ctx.translate(view.x, view.y);
+        ctx.scale(view.k, view.k);
+        draw(half, view);
+        ctx.restore();
+      }
     }
 
     function paintShapes(ctx: CanvasRenderingContext2D, set: ShapeSet, zoomK: number, showGrid: boolean) {
@@ -1257,16 +1358,26 @@
     }
 
     function paintPair() {
-      for (const half of pairHalves) {
-        mapCtx.save();
-        mapCtx.translate(half.view.x, half.view.y);
-        mapCtx.scale(half.view.k, half.view.k);
-        paintShapes(mapCtx, half.shapes, half.view.k, false);
-        mapCtx.restore();
+      inPairHalves(mapCtx, (half, view) => paintShapes(mapCtx, half.shapes, view.k, false));
+      const [, equalEarth] = pairHalves;
+      if (equalEarth && !worldView()) {
+        const [x, y, w, h] = equalEarth.frame;
+        mapCtx.fillStyle = MAP.cityHalo;
+        if (x) mapCtx.fillRect(x - 1, y, 2, h);
+        else mapCtx.fillRect(x, y - 1, w, 2);
       }
-      mapCtx.fillStyle = MAP.label;
+      mapCtx.save();
       mapCtx.font = "600 12px 'Source Sans 3', 'Segoe UI', sans-serif";
-      for (const half of pairHalves) mapCtx.fillText(atlasMessages()[half.label], ...half.labelAt);
+      mapCtx.fillStyle = MAP.label;
+      mapCtx.strokeStyle = MAP.labelHalo;
+      mapCtx.lineWidth = 3;
+      mapCtx.lineJoin = "round";
+      for (const half of pairHalves) {
+        const label = atlasMessages()[half.label];
+        if (!worldView()) mapCtx.strokeText(label, ...half.labelAt);
+        mapCtx.fillText(label, ...half.labelAt);
+      }
+      mapCtx.restore();
     }
 
     function bake(t: ZoomTransform) {
@@ -1441,17 +1552,9 @@
       overCtx.restore();
     }
 
-    function drawOverlay() {
-      syncOverlayLegendFocus();
-      overCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      overCtx.clearRect(0, 0, width, height);
-      if (state.proposal === "pair") return;
-      // Mid-gesture the canvas is moved by CSS from the last painted view, so draw in that view.
-      const t = baked;
-      overCtx.save();
-      overCtx.translate(t.x, t.y);
-      overCtx.scale(t.k, t.k);
-      for (const item of overlayFocusItems()) {
+    /** The hovered and the selected country, redrawn on top with a strong outline. */
+    function drawFocus(set: ShapeSet, zoomK: number) {
+      for (const item of overlayFocusItems(set)) {
         const hovering = hoverName === item.name;
         overCtx.fillStyle = item.color;
         overCtx.fill(item.path2d);
@@ -1460,10 +1563,26 @@
           overCtx.fill(item.path2d);
         }
         overCtx.strokeStyle = hovering ? MAP.hover : MAP.selected;
-        overCtx.lineWidth = (hovering ? 1.85 : 1.7) / t.k;
+        overCtx.lineWidth = (hovering ? 1.85 : 1.7) / zoomK;
         overCtx.stroke(item.path2d);
-        drawWater(overCtx, t.k, item.path2d);
+        if (set === shapes && state.proposal !== "pair") drawWater(overCtx, zoomK, item.path2d);
       }
+    }
+
+    function drawOverlay() {
+      syncOverlayLegendFocus();
+      overCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      overCtx.clearRect(0, 0, width, height);
+      if (state.proposal === "pair") {
+        inPairHalves(overCtx, (half, view) => drawFocus(half.shapes, view.k));
+        return;
+      }
+      // Mid-gesture the canvas is moved by CSS from the last painted view, so draw in that view.
+      const t = baked;
+      overCtx.save();
+      overCtx.translate(t.x, t.y);
+      overCtx.scale(t.k, t.k);
+      drawFocus(shapes, t.k);
       drawSizeOverlays(t);
       overCtx.restore();
       if (interacting || (!state.layers.cities && !state.layers.labels)) return;
@@ -1516,24 +1635,22 @@
       return lonlat;
     }
 
-    function layout({ reset = false }: { reset?: boolean } = {}) {
+    /**
+     * Fits the map to the stage again. The zoom and the place in the middle stay,
+     * unless the view is `reset` or the whole map should be `centered` at the same zoom.
+     */
+    function layout({ reset = false, centered = false, refit = true }: { reset?: boolean; centered?: boolean; refit?: boolean } = {}) {
       width = stage.clientWidth || atlasView.clientWidth;
       height = stage.clientHeight || atlasView.clientHeight;
+      if (refit) fittedStage = null;
       const prev = currentTransform;
-      const lonlat = reset ? null : viewLonLat(prev);
-      const keepScale = !reset && prev.k ? prev.k : 1;
+      const lonlat = reset || centered ? null : viewLonLat(prev);
+      const shapesBefore = shapes;
       refreshShapes();
       sizeCanvases();
       let next = d3.zoomIdentity;
-      if (lonlat) {
-        const xy = projection(lonlat);
-        if (xy && Number.isFinite(xy[0]) && Number.isFinite(xy[1])) {
-          next = d3.zoomIdentity.translate(width / 2, height / 2).scale(keepScale).translate(-xy[0], -xy[1]);
-        }
-      } else if (!reset && prev.k) {
-        next = prev;
-      }
-      if (state.proposal === "pair") next = d3.zoomIdentity;
+      if (centered) next = homeView(prev.k);
+      else if (!reset) next = shapes === shapesBefore ? prev : (lonlat && viewOn(lonlat, prev.k)) ?? prev;
       currentTransform = next;
       d3.select(stage).call(zoom.transform, next);
       requestPaint();
@@ -1556,10 +1673,7 @@
       const legend = document.getElementById("overlay-legend");
       if (legend && !hatchHome()) legend.hidden = true;
       stage.classList.toggle("is-turning", canTurnCanvas());
-      const zoomIn = document.querySelector<HTMLButtonElement>("[data-zoom=in]");
-      const zoomOut = document.querySelector<HTMLButtonElement>("[data-zoom=out]");
-      if (zoomIn) zoomIn.hidden = state.proposal === "pair";
-      if (zoomOut) zoomOut.hidden = state.proposal === "pair";
+      stage.classList.toggle("is-pair", state.proposal === "pair");
     }
 
     function applyProposal(next: CompareProposal) {
@@ -1567,13 +1681,16 @@
         closeSheets(true);
         return;
       }
+      // Part of the way to Mercator the whole map may sit off centre, which Equal Earth doesn't need.
+      const centered = worldView() && state.proposal === "morph" && state.morphT > 0.001;
       state.proposal = next;
       if (next === "morph") state.morphT = 0;
       hoverName = null;
       hideTip();
-      hidePlace();
-      layout({ reset: true });
+      layout({ refit: false, centered });
       syncProjectionUI();
+      const feature = selectedFeature();
+      if (feature) updateCountryInfo(feature);
       syncLocation("replace");
       closeSheets(true);
     }
@@ -1590,15 +1707,23 @@
     }
 
     function countryAt(screenX: number, screenY: number) {
-      const half = pairHalves.find((side) => side.contains(screenX, screenY));
-      const [x, y] = (half?.view ?? currentTransform).invert([screenX, screenY]);
-      return hitCache((half?.shapes ?? shapes).items, x, y);
+      if (state.proposal === "pair") {
+        const side = pairViews().find(({ half: { frame: [x, y, w, h] } }) =>
+          screenX >= x && screenX < x + w && screenY >= y && screenY < y + h);
+        return side ? hitCache(side.half.shapes.items, ...side.view.invert([screenX, screenY])) : null;
+      }
+      return hitCache(shapes.items, ...currentTransform.invert([screenX, screenY]));
+    }
+
+    function countryInCenter() {
+      const [, equalEarth] = pairHalves;
+      return countryAt(...(equalEarth?.middle ?? [width / 2, height / 2] as [number, number]));
     }
 
     function syncMapCenterStatus() {
       const status = document.getElementById("map-center-status");
       if (!status) return;
-      const hit = countryAt(width / 2, height / 2);
+      const hit = countryInCenter();
       const next = hit ? t("stageCenterCountry", { name: hit.name }) : "";
       if (status.textContent !== next) status.textContent = next;
     }
@@ -1831,7 +1956,7 @@
       state.selected = feature.properties.name;
       lastCity = null;
       updateCountryInfo(feature);
-      if (state.proposal !== "pair") zoomToFeature(feature);
+      if (state.proposal !== "pair" || !worldView()) zoomToFeature(feature);
       requestPaint({ map: false });
       if (changed && !applyingUrl) {
         track("select_country", { name: feature.properties.name });
@@ -1996,11 +2121,14 @@
       requestPaint({ map: false });
     });
 
+    // A press that travels is a drag, also where dragging does nothing. It must not select what is under its end.
+    let pressedAt: [number, number] | null = null;
+    stage.addEventListener("pointerdown", (event) => {
+      pressedAt = [event.clientX, event.clientY];
+    });
+
     stage.addEventListener("click", (event) => {
-      if (turnMoved) {
-        turnMoved = false;
-        return;
-      }
+      if (pressedAt && Math.hypot(event.clientX - pressedAt[0], event.clientY - pressedAt[1]) > 4) return;
       const [sx, sy] = d3.pointer(event, stage);
       const city = cityAt(sx, sy);
       if (city) {
@@ -2127,19 +2255,20 @@
       if (!(morphRange instanceof HTMLInputElement)) return;
       const prev = currentTransform;
       const lonlat = viewLonLat(prev);
-      const keepScale = prev.k || 1;
+      const before = state.morphT;
       state.morphT = Number(morphRange.value) / 1000;
       refreshShapes({ draft });
-      let next = d3.zoomIdentity;
-      if (lonlat) {
-        const xy = projection(lonlat);
-        if (xy && Number.isFinite(xy[0]) && Number.isFinite(xy[1])) {
-          next = d3.zoomIdentity.translate(width / 2, height / 2).scale(keepScale).translate(-xy[0], -xy[1]);
-        }
-      } else if (prev.k) {
-        next = prev;
+      if (worldView()) {
+        // Sliding back to Equal Earth eases a map moved up or down to the middle again.
+        const lon = state.center - state.turnLon;
+        const lat = lonlat && before > 0.001 ? lonlat[1] * Math.min(1, state.morphT / before) : 0;
+        const equator = projection([lon, 0]);
+        const place = projection([lon, lat]);
+        currentTransform = tiltedView(homeView(prev.k), equator && place ? (equator[1] - place[1]) * prev.k : 0);
+      } else {
+        currentTransform = (lonlat && viewOn(lonlat, prev.k)) ?? prev;
       }
-      currentTransform = next;
+      const next = currentTransform;
       d3.select(stage).call(zoom.transform, next);
       mapDirty = true;
       paint();
@@ -2165,9 +2294,23 @@
 
     let turnMoved = false;
     let turnFrame = 0;
-    let turnPointer: { id: number; x: number; lon: number } | null = null;
+    let turnPointer: { id: number; x: number; y: number; lon: number; degreesPerPx: number; view: ZoomTransform; dy: number } | null = null;
+
+    /** How far to turn per pixel so that land stays under the pointer, at the latitude where the drag starts. */
+    function degreesPerPixel(event: PointerEvent) {
+      const at = currentTransform.invert(d3.pointer(event, stage));
+      const lat = Math.max(-80, Math.min(80, projection.invert?.(at)?.[1] || 0));
+      const lon = state.center - state.turnLon;
+      const from = projection([lon, lat]);
+      const to = projection([lon + 1, lat]);
+      return from && to ? 1 / ((to[0] - from[0]) * currentTransform.k) : 0.35;
+    }
+
     const paintTurn = (draft: boolean) => {
       refreshShapes({ draft });
+      if (turnPointer && canTiltCanvas()) {
+        d3.select(stage).call(zoom.transform, tiltedView(turnPointer.view, turnPointer.dy));
+      }
       mapDirty = true;
       paint();
     };
@@ -2177,16 +2320,21 @@
       turnPointer = {
         id: event.pointerId,
         x: event.clientX,
-        lon: state.turnLon
+        y: event.clientY,
+        lon: state.turnLon,
+        degreesPerPx: degreesPerPixel(event),
+        view: currentTransform,
+        dy: 0
       };
       stage.setPointerCapture(event.pointerId);
     });
     stage.addEventListener("pointermove", (event) => {
       if (!turnPointer || turnPointer.id !== event.pointerId) return;
       const dx = event.clientX - turnPointer.x;
-      if (Math.abs(dx) > 4) turnMoved = true;
+      turnPointer.dy = event.clientY - turnPointer.y;
+      if (Math.hypot(dx, turnPointer.dy) > 4) turnMoved = true;
       if (!turnMoved) return;
-      state.turnLon = turnPointer.lon + dx * 0.35;
+      state.turnLon = turnPointer.lon + dx * turnPointer.degreesPerPx;
       if (turnFrame) return;
       turnFrame = requestAnimationFrame(() => {
         turnFrame = 0;
@@ -2195,12 +2343,12 @@
     });
     const endTurn = (event: PointerEvent) => {
       if (!turnPointer || turnPointer.id !== event.pointerId) return;
-      turnPointer = null;
       if (turnFrame) {
         cancelAnimationFrame(turnFrame);
         turnFrame = 0;
       }
       if (turnMoved) paintTurn(false);
+      turnPointer = null;
       stage.classList.toggle("is-turning", canTurnCanvas());
     };
     stage.addEventListener("pointerup", endTurn);
@@ -2211,7 +2359,7 @@
         state.center = Number(button.dataset.center);
         state.turnLon = 0;
         syncSettingsChrome();
-        layout();
+        layout({ centered: true });
         syncLocation("replace");
       });
     });

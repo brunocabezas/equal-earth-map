@@ -224,14 +224,14 @@ Floating chrome uses one offset shadow. Surfaces themselves are opaque paper, no
 
 ## Shapes
 
-Pills (`999px`) for projection, center, and segmented choices. Fields `8px`. Legend cards, layers popover, and zoom cluster `12px`. About dialog `16px`. Hairline borders in `colors.line`. Icons are 16px stroke-1.6 SVG, not emoji or unmatched Unicode. Dismiss controls are an X icon with an accessible name, never the word Close on ice cards. The brand mark is a thin-line globe (circle, equator, one meridian), 36×36 in the night bar (28×28 on compact), cream stroke, no fill.
+Pills (`999px`) for projection, center, and segmented choices. Fields `8px`. Legend cards, layers popover, and zoom cluster `12px`. About dialog `16px`. Hairline borders in `colors.line`. Icons are 16px stroke-1.6 SVG, 24px in a top bar button without its word, not emoji or unmatched Unicode. Dismiss controls are an X icon with an accessible name, never the word Close on ice cards. The brand mark is a thin-line globe (circle, equator, one meridian), 36×36 in the night bar (28×28 on compact), cream stroke, no fill.
 
 ## Components
 
 ### Buttons
 - **Shape:** Full pill, min-height 36px, label type.
 - **Primary (dialog action):** Ink fill, ice type, hover well teal. Used for About wall-map downloads.
-- **Icon (layers, About):** Cream-stroke pill on night with a visible label; icon-only 36×36 at 360px and below / short landscape. Active layers invert to cream fill and ink.
+- **Icon (layers, About):** Cream-stroke pill on night with a visible label and a 16px icon; icon-only at 360px and below / short landscape, a 36×36 circle (44×44 on coarse pointers) with a 24px icon. Active layers invert to cream fill and ink.
 - **Mode pill:** Mercator is a labeled switch on an ice card over the map. Off, the track is a pale ink wash; on (default) the track is night teal. The thumb slides from start to end. The label stays Mercator. The globe stays Equal Earth; the switch only shows or hides the comparison stripes.
 - **Segmented:** Field fill; active is ink fill and cream type; hover field-hover.
 - **Dismiss X:** 36×36 transparent circle on ice, teal-mute stroke, ink on hover. 44×44 on coarse pointers. Accessible name only; no visible Close label.

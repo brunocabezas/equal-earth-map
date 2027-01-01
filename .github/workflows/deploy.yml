@@ -58,6 +58,7 @@ jobs:
           };
           EOF
           node scripts/build-pages.mjs
+          node scripts/hash-assets.mjs
       - name: Stage the static site
         run: |
           mkdir -p _site

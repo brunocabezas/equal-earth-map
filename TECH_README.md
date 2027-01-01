@@ -11,11 +11,11 @@ bun install
 bun run serve
 ```
 
-That copies D3 and TopoJSON into `vendor/`, compiles `src/` into `dist/`, writes the language and country pages, then serves the site on port 8777. Open http://127.0.0.1:8777/
+That copies D3 and TopoJSON into `vendor/`, compiles `src/` into `dist/`, writes the language and country pages, hashes the CSS and JS filenames, then serves the site on port 8777. Open http://127.0.0.1:8777/
 
 ```bash
 bun run check        # Prettier, ESLint, TypeScript
-bun run build        # vendor files, TypeScript, generated pages and downloads
+bun run build        # vendor files, TypeScript, generated pages, downloads, hashed CSS and JS
 bun run check:dist   # after a build: page weight, CSP, and WCAG 2.2 AA with axe
 ```
 

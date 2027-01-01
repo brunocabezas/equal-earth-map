@@ -1295,6 +1295,9 @@ function applyAtlasSeo() {
     const nodes = graph["@graph"];
     if (!Array.isArray(nodes)) return;
     for (const node of nodes) {
+      if (node["@type"] === "WebSite") {
+        node.inLanguage = meta.bcp47;
+      }
       if (node["@type"] === "WebApplication") {
         node.description = copy.jsonLdAppDescription;
         node.inLanguage = meta.bcp47;

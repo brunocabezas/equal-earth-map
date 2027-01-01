@@ -2,10 +2,21 @@
   "name": "equal-earth-map",
   "private": true,
   "description": "Interactive Equal Earth world atlas",
+  "type": "module",
   "scripts": {
     "vendor": "node scripts/copy-vendor.mjs",
+    "dev": "bun run serve",
     "build": "node scripts/copy-vendor.mjs && tsc",
-    "check": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "bun run lint && bun run typecheck",
+    "check:size": "node scripts/check-size.mjs",
+    "check:csp": "node scripts/check-csp.mjs",
+    "check:a11y": "node scripts/check-a11y.mjs",
+    "check:dist": "bun run check:size && bun run check:csp && bun run check:a11y",
     "serve": "node scripts/copy-vendor.mjs && tsc && python3 -m http.server 8777"
   },
   "dependencies": {
@@ -13,10 +24,16 @@
     "topojson-client": "3.1.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/d3": "^7.4.3",
     "@types/geojson": "7946.0.16",
     "@types/topojson-client": "^3.1.5",
     "@types/topojson-specification": "^1.0.5",
-    "typescript": "^5.9.2"
+    "axe-core": "^4.14.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.79.0"
   }
 }

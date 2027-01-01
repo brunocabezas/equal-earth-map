@@ -787,6 +787,8 @@
     let hideMaskH = 0;
     let interacting = false;
     let paintFrame = 0;
+    let sharpFrame = 0;
+    let sharpTimer = 0;
     let mapDirty = false;
 
     // Any number of changes in one task cost one repaint, in the next frame.
@@ -795,11 +797,33 @@
       if (!paintFrame) paintFrame = requestAnimationFrame(paint);
     }
 
+    /**
+     * After a zoom, the picture already on screen shows first, enlarged, so the tap is answered at once.
+     * The sharp map takes longer to draw and follows it.
+     */
+    function requestSharpMap() {
+      cancelSharpMap();
+      const { k, x, y } = currentTransform;
+      if (k === baked.k && x === baked.x && y === baked.y) {
+        requestPaint({ map: false });
+        return;
+      }
+      sharpFrame = requestAnimationFrame(() => {
+        sharpTimer = window.setTimeout(requestPaint);
+      });
+    }
+
+    function cancelSharpMap() {
+      cancelAnimationFrame(sharpFrame);
+      clearTimeout(sharpTimer);
+    }
+
     function paint() {
       cancelAnimationFrame(paintFrame);
       paintFrame = 0;
       if (mapDirty) {
         mapDirty = false;
+        cancelSharpMap();
         bake(currentTransform);
       }
       drawOverlay();
@@ -845,7 +869,9 @@
         currentTransform = event.transform;
         interacting = false;
         stage.classList.remove("is-zooming");
-        requestPaint();
+        // In Pair the two halves move on their own, so one enlarged picture would be wrong.
+        if (state.proposal === "pair") requestPaint();
+        else requestSharpMap();
         syncMapCenterStatus();
         syncProposalChrome();
       });
@@ -931,24 +957,103 @@
       return Array.isArray(xy) && Number.isFinite(xy[0]) && Number.isFinite(xy[1]);
     }
 
-    const LIGHT_STEP_PX = 0.25;
-    const LIGHT_MAX_SCALE = 1.5;
+    // How far a drawn outline may be from the real one on screen, in CSS pixels. Too little to see.
+    const OUTLINE_ERROR_PX = 0.125;
+    // Each level halves the error on the flat map: level 0 is for world view, the last one keeps every point.
+    const EXACT_LEVEL = 5;
+    // The stripes end in a line four times as thick as a border, which hides twice the error.
+    const STRIPES_DETAIL = 0.5;
+    // Canvas lets a thick line end in a spike ten times its width at a sharp corner. Coasts are full of those.
+    const MITER_LIMIT = 2;
 
-    /** At world view most points of an outline share a pixel, so a thinned copy looks the same and paints faster. */
+    /** The outline as a canvas path, made the first time a level of detail is drawn. */
+    function outlinePath(outline: Outline, level = EXACT_LEVEL) {
+      return (outline.paths[level] ??= tracePath(outline, level < EXACT_LEVEL ? OUTLINE_ERROR_PX / 2 ** level : 0));
+    }
+
+    /** A country's outline with the detail that shows when it is drawn `scale` times larger. */
     function outlineAt(item: CountryCacheItem, scale: number) {
-      return scale <= LIGHT_MAX_SCALE ? item.light : item.path2d;
+      return outlinePath(item.outline, Math.max(0, Math.min(EXACT_LEVEL, Math.round(Math.log2(scale)))));
+    }
+
+    function tracePath({ xy, ends, closed }: Outline, error: number) {
+      const path = new Path2D();
+      let start = 0;
+      for (const end of ends) {
+        path.moveTo(xy[start], xy[start + 1]);
+        const drawn = error ? traceThinned(path, xy, start, end, error) : traceAll(path, xy, start, end);
+        if (closed && drawn) path.closePath();
+        start = end;
+      }
+      return path;
+    }
+
+    function traceAll(path: Path2D, xy: Float32Array, start: number, end: number) {
+      for (let i = start + 2; i < end; i += 2) path.lineTo(xy[i], xy[i + 1]);
+      return true;
     }
 
     /**
-     * Returns a function that projects one shape and collects its path, bounds and
+     * Draws one ring or line with fewer points. A straight run goes on while one direction still
+     * passes within `error` of every point since its start. False when all of it is smaller than that.
+     */
+    function traceThinned(path: Path2D, xy: Float32Array, start: number, end: number, error: number) {
+      let fromX = xy[start],
+        fromY = xy[start + 1];
+      let lastX = fromX,
+        lastY = fromY;
+      let far = 0,
+        heading = 0,
+        low = 0,
+        high = 0;
+      let drawn = false;
+      for (let i = start + 2; i < end; i += 2) {
+        const x = xy[i],
+          y = xy[i + 1];
+        let reach = Math.hypot(x - fromX, y - fromY);
+        let turn = far ? turnBetween(heading, Math.atan2(y - fromY, x - fromX)) : 0;
+        // Coming back is a turn too, or the tip of a narrow cape would be lost.
+        if (far && (reach < far - error || (reach > error && (turn < low || turn > high)))) {
+          path.lineTo(lastX, lastY);
+          drawn = true;
+          fromX = lastX;
+          fromY = lastY;
+          reach = Math.hypot(x - fromX, y - fromY);
+          far = 0;
+        }
+        if (reach > error) {
+          const slack = Math.asin(error / reach);
+          if (!far) {
+            heading = Math.atan2(y - fromY, x - fromX);
+            turn = 0;
+            low = -slack;
+            high = slack;
+          }
+          low = Math.max(low, turn - slack);
+          high = Math.min(high, turn + slack);
+          far = Math.max(far, reach);
+        }
+        lastX = x;
+        lastY = y;
+      }
+      if (!drawn && !far) return false;
+      path.lineTo(lastX, lastY);
+      return true;
+    }
+
+    function turnBetween(from: number, to: number) {
+      const turn = to - from;
+      return turn > Math.PI ? turn - 2 * Math.PI : turn < -Math.PI ? turn + 2 * Math.PI : turn;
+    }
+
+    /**
+     * Returns a function that projects one shape and collects its outline, bounds and
      * centroid in the same pass. d3's `bounds()` and `centroid()` would each project it again.
      */
     function shapeTracer(target: GeoProjection) {
-      let path2d = new Path2D();
-      let light = new Path2D();
-      let lightX = 0,
-        lightY = 0;
-      let empty = true;
+      let xy: number[] = [];
+      let ends: number[] = [];
+      let closed = false;
       let minX = 0,
         minY = 0,
         maxX = 0,
@@ -961,6 +1066,7 @@
         sumY = 0,
         sumArea = 0;
       const addPoint = (x: number, y: number) => {
+        xy.push(x, y);
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
@@ -977,46 +1083,34 @@
       const draw = d3.geoPath(target, {
         beginPath() {},
         moveTo(x, y) {
-          path2d.moveTo(x, y);
-          light.moveTo(x, y);
-          lightX = x;
-          lightY = y;
-          empty = false;
+          if (xy.length) ends.push(xy.length);
           startX = x;
           startY = y;
           addPoint(x, y);
         },
         lineTo(x, y) {
-          path2d.lineTo(x, y);
-          if (Math.abs(x - lightX) + Math.abs(y - lightY) >= LIGHT_STEP_PX) {
-            light.lineTo(x, y);
-            lightX = x;
-            lightY = y;
-          }
           addEdge(x, y);
           addPoint(x, y);
         },
         closePath() {
-          path2d.closePath();
-          light.closePath();
+          closed = true;
           addEdge(startX, startY);
         },
-        arc(x, y, radius, from, to) {
-          path2d.arc(x, y, radius, from, to);
-        },
+        // Only for points, which the map draws itself.
+        arc() {},
       });
       return (object: D3GeoObject): ShapeTrace | null => {
-        path2d = new Path2D();
-        light = new Path2D();
-        empty = true;
+        xy = [];
+        ends = [];
+        closed = false;
         minX = minY = Infinity;
         maxX = maxY = -Infinity;
         sumX = sumY = sumArea = 0;
         draw(object);
-        if (empty) return null;
+        if (!xy.length) return null;
+        ends.push(xy.length);
         return {
-          path2d,
-          light,
+          outline: { xy: new Float32Array(xy), ends, closed, paths: [] },
           bounds: [
             [minX, minY],
             [maxX, maxY],
@@ -1026,10 +1120,16 @@
       };
     }
 
+    /** One path for a shape that is always drawn with every point. */
+    function wholePath(shape: ShapeTrace | null) {
+      return shape && outlinePath(shape.outline);
+    }
+
     const SHAPE_SETS_KEPT = 3;
     const shapeSets = new Map<string, ShapeSet>();
 
-    function buildShapes(target: GeoProjection, kind: ShapeKind, draft: boolean): ShapeSet {
+    /** Projects the countries one by one, so the work can be split up, or finished in one go. */
+    function* shapeBuilder(target: GeoProjection, kind: ShapeKind, draft: boolean): ShapeBuild {
       target.precision(draft ? 2.4 : 0.7);
       const trace = shapeTracer(target);
       const items: CountryCacheItem[] = [];
@@ -1041,57 +1141,107 @@
         const item = { feature, name, color: colorFor(name), apparent: scaleForName(name), ...shape };
         items.push(item);
         byName.set(name, item);
+        // World view comes first, so its outline is ready before the paint.
+        outlinePath(shape.outline, 0);
+        yield;
       }
       const ghosts = items.flatMap((item) => ghostHideData(item) ?? []).sort((a, b) => b.scale - a.scale);
       return {
         projection: target,
         draft,
         outlined: kind === "globe",
-        outline: trace(kind === "globe" ? { type: "Sphere" } : mercatorWorld())?.path2d ?? null,
+        outline: wholePath(trace(kind === "globe" ? { type: "Sphere" } : mercatorWorld())),
         items,
         byName,
         ghosts,
       };
     }
 
-    /** Projecting the countries is the expensive step, so a projection seen before is reused. */
-    function shapesFor(target: GeoProjection, kind: ShapeKind, draft = false): ShapeSet {
-      if (draft) return buildShapes(target, kind, true);
-      const key = [
+    function finishBuild(build: ShapeBuild) {
+      let step = build.next();
+      while (!step.done) step = build.next();
+      return step.value;
+    }
+
+    // Projections being prepared in the background, by the same key as `shapeSets`.
+    const building = new Map<string, ShapeBuild>();
+    const SLICE_MS = 12;
+
+    function shapeKey(target: GeoProjection, kind: ShapeKind) {
+      return [
         kind,
-        state.proposal === "morph" ? state.morphT : 0,
+        kind === "globe" && state.proposal === "morph" ? state.morphT : 0,
         ...target.rotate(),
         target.scale().toFixed(4),
         ...target.translate().map((n) => n.toFixed(3)),
       ].join(" ");
-      const set = shapeSets.get(key) ?? buildShapes(target, kind, false);
+    }
+
+    function keepShapes(key: string, set: ShapeSet) {
       shapeSets.delete(key);
       shapeSets.set(key, set);
       for (const oldest of shapeSets.keys()) {
         if (shapeSets.size <= SHAPE_SETS_KEPT) break;
         shapeSets.delete(oldest);
       }
+    }
+
+    /**
+     * Projects the countries a few at a time, so taps and drags get through meanwhile.
+     * If the map needs them sooner, `shapesFor()` takes over and finishes the rest at once.
+     */
+    async function prepareShapes(target: GeoProjection, kind: ShapeKind) {
+      const key = shapeKey(target, kind);
+      if (shapeSets.has(key) || building.has(key)) return;
+      const build = shapeBuilder(target, kind, false);
+      building.set(key, build);
+      let sliceStart = performance.now();
+      let step = build.next();
+      while (!step.done) {
+        if (performance.now() - sliceStart > SLICE_MS) {
+          await new Promise((resume) => setTimeout(resume));
+          if (building.get(key) !== build) return;
+          sliceStart = performance.now();
+        }
+        step = build.next();
+      }
+      building.delete(key);
+      keepShapes(key, step.value);
+    }
+
+    /** Projecting the countries is the expensive step, so a projection seen before is reused. */
+    function shapesFor(target: GeoProjection, kind: ShapeKind, draft = false): ShapeSet {
+      if (draft) return finishBuild(shapeBuilder(target, kind, true));
+      const key = shapeKey(target, kind);
+      const set = shapeSets.get(key) ?? finishBuild(building.get(key) ?? shapeBuilder(target, kind, false));
+      building.delete(key);
+      keepShapes(key, set);
       return set;
     }
 
+    function activeKind(): ShapeKind {
+      return state.proposal === "morph" && state.morphT >= 0.999 ? "mercator" : "globe";
+    }
+
     function refreshShapes({ draft = false }: { draft?: boolean } = {}) {
+      // The map is on the move: what was being prepared is for the place it came from.
+      if (draft) building.clear();
       projection = makeActiveProjection(width, height);
-      const kind = state.proposal === "morph" && state.morphT >= 0.999 ? "mercator" : "globe";
-      shapes = shapesFor(projection, kind, draft);
+      shapes = shapesFor(projection, activeKind(), draft);
       hideGhostsKey = "";
       pairHalves = state.proposal === "pair" ? makePairHalves(draft) : [];
     }
 
     // Grid, water and city positions are projected the first time a visible layer needs them.
     function graticuleOf(set: ShapeSet) {
-      if (set.graticule === undefined) set.graticule = shapeTracer(set.projection)(graticule)?.path2d ?? null;
+      if (set.graticule === undefined) set.graticule = wholePath(shapeTracer(set.projection)(graticule));
       return set.graticule;
     }
 
     function lakesOf(set: ShapeSet) {
       if (set.draft) return null;
       if (set.lakes === undefined) {
-        set.lakes = shapeTracer(set.projection)({ type: "FeatureCollection", features: lakes })?.path2d ?? null;
+        set.lakes = wholePath(shapeTracer(set.projection)({ type: "FeatureCollection", features: lakes }));
       }
       return set.lakes;
     }
@@ -1101,8 +1251,8 @@
       if (!set.rivers) {
         const trace = shapeTracer(set.projection);
         set.rivers = rivers.flatMap((feature) => {
-          const shape = trace(feature);
-          return shape ? [{ rank: feature.properties.scalerank, path2d: shape.path2d }] : [];
+          const path2d = wholePath(trace(feature));
+          return path2d ? [{ rank: feature.properties.scalerank, path2d }] : [];
         });
       }
       return set.rivers;
@@ -1193,11 +1343,11 @@
         hideCtx.translate(ghost.centroid[0], ghost.centroid[1]);
         hideCtx.scale(ghost.scale, ghost.scale);
         hideCtx.translate(-ghost.centroid[0], -ghost.centroid[1]);
-        hideCtx.fill(ghost.item.path2d);
+        hideCtx.fill(outlineAt(ghost.item, ghost.scale));
         hideCtx.restore();
       }
       hideCtx.globalCompositeOperation = "destination-out";
-      for (const ghost of ghosts) hideCtx.fill(ghost.item.path2d);
+      for (const ghost of ghosts) hideCtx.fill(outlineAt(ghost.item, 1));
       hideCtx.globalCompositeOperation = "source-over";
       hideMask = hideCtx.getImageData(0, 0, w, h).data;
       hideMaskW = w;
@@ -1235,7 +1385,8 @@
           ghost.centroid[0] + (xy[0] - ghost.centroid[0]) / ghost.scale,
           ghost.centroid[1] + (xy[1] - ghost.centroid[1]) / ghost.scale,
         ];
-        if (pointInPath2d(ghost.item.path2d, local) && !pointInPath2d(ghost.item.path2d, xy)) return true;
+        const path2d = outlinePath(ghost.item.outline);
+        if (pointInPath2d(path2d, local) && !pointInPath2d(path2d, xy)) return true;
       }
       return false;
     }
@@ -1307,7 +1458,8 @@
         withApparentTransform(ctx, item, (apparent) => {
           ctx.strokeStyle = muted ? MAP.mercMuteStroke : MAP.mercStroke;
           ctx.lineWidth = (muted ? 1.6 : 2.4) / (zoomK * apparent);
-          ctx.stroke(outlineAt(item, zoomK * apparent));
+          ctx.miterLimit = MITER_LIMIT;
+          ctx.stroke(outlineAt(item, zoomK * apparent * STRIPES_DETAIL));
         }) > 0
       );
     }
@@ -1377,7 +1529,7 @@
       ctx.save();
       applyMercHatch(ctx, muted, zoomK, apparent);
       if (apparent > 1) {
-        const outline = outlineAt(item, zoomK * apparent);
+        const outline = outlineAt(item, zoomK * apparent * STRIPES_DETAIL);
         const ring = new Path2D();
         ring.addPath(outline, matrix);
         ring.addPath(outline);
@@ -1389,14 +1541,14 @@
       return (
         withApparentTransform(ctx, item, () => {
           applyMercHatch(ctx, muted, zoomK, apparent);
-          ctx.fill(item.path2d);
+          ctx.fill(outlineAt(item, zoomK * apparent * STRIPES_DETAIL));
         }) > 0
       );
     }
 
-    function makePairHalves(draft: boolean): PairHalf[] {
+    /** Where the two maps of Pair go: side by side, or one above the other on a phone. */
+    function pairAreas() {
       const stacked = width < 720;
-      stage.classList.toggle("is-stacked", stacked);
       const top = 12;
       const gap = 10;
       const title = stacked ? 20 : 28;
@@ -1419,6 +1571,18 @@
             [split + gap, top + title],
             [width - 12, height - 12],
           ];
+      return { stacked, split, mercatorArea, equalEarthArea };
+    }
+
+    /** Projects Pair's Mercator map while its menu is open, so choosing Pair is quick. */
+    function preparePair() {
+      if (state.proposal === "pair") return;
+      void prepareShapes(makeFittedProjection("mercator", pairAreas().mercatorArea), "mercator");
+    }
+
+    function makePairHalves(draft: boolean): PairHalf[] {
+      const { stacked, split, mercatorArea, equalEarthArea } = pairAreas();
+      stage.classList.toggle("is-stacked", stacked);
       const middle = ([[x0, y0], [x1, y1]]: [[number, number], [number, number]]): [number, number] => [
         (x0 + x1) / 2,
         (y0 + y1) / 2,
@@ -1506,7 +1670,13 @@
       }
     }
 
-    function paintShapes(ctx: CanvasRenderingContext2D, set: ShapeSet, zoomK: number, showGrid: boolean) {
+    /** The part of a flat map that shows in `frame`, with room for the borders. */
+    function visiblePart(view: ZoomTransform, [x, y, w, h]: PairHalf["frame"]): ShapeTrace["bounds"] {
+      return [view.invert([x - 2, y - 2]), view.invert([x + w + 2, y + h + 2])];
+    }
+
+    function paintShapes(ctx: CanvasRenderingContext2D, set: ShapeSet, view: ZoomTransform, frame: PairHalf["frame"]) {
+      const zoomK = view.k;
       if (set.outline) {
         ctx.fillStyle = MAP.ocean;
         ctx.fill(set.outline);
@@ -1516,7 +1686,7 @@
           ctx.stroke(set.outline);
         }
       }
-      const grid = showGrid ? graticuleOf(set) : null;
+      const grid = state.layers.graticule ? graticuleOf(set) : null;
       if (grid) {
         ctx.strokeStyle = MAP.graticule;
         ctx.lineWidth = 0.7 / zoomK;
@@ -1525,7 +1695,10 @@
       if (!state.layers.countries) return;
       ctx.strokeStyle = MAP.countryStroke;
       ctx.lineWidth = 0.6 / zoomK;
+      const [[left, top], [right, bottom]] = visiblePart(view, frame);
       for (const item of set.items) {
+        const [[x0, y0], [x1, y1]] = item.bounds;
+        if (x1 < left || y1 < top || x0 > right || y0 > bottom) continue;
         const outline = outlineAt(item, zoomK);
         ctx.fillStyle = item.color;
         ctx.fill(outline);
@@ -1535,7 +1708,7 @@
 
     function paintPair() {
       inPairHalves(mapCtx, (half, view) => {
-        paintShapes(mapCtx, half.shapes, view.k, state.layers.graticule);
+        paintShapes(mapCtx, half.shapes, view, half.frame);
         drawWater(mapCtx, half.shapes, view.k, { detail: currentTransform.k });
       });
       drawPairDivider();
@@ -1563,7 +1736,7 @@
       mapCtx.save();
       mapCtx.translate(t.x, t.y);
       mapCtx.scale(t.k, t.k);
-      paintShapes(mapCtx, shapes, t.k, state.layers.graticule);
+      paintShapes(mapCtx, shapes, t, [0, 0, width, height]);
       drawWater(mapCtx, shapes, t.k);
       mapCtx.restore();
     }
@@ -1730,16 +1903,18 @@
     function drawFocus(set: ShapeSet, zoomK: number, detail = zoomK) {
       for (const item of overlayFocusItems(set)) {
         const hovering = hoverName === item.name;
+        const outline = outlineAt(item, zoomK);
         overCtx.fillStyle = item.color;
-        overCtx.fill(item.path2d);
+        overCtx.fill(outline);
         if (hovering) {
           overCtx.fillStyle = MAP.hoverFill;
-          overCtx.fill(item.path2d);
+          overCtx.fill(outline);
         }
         overCtx.strokeStyle = hovering ? MAP.hover : MAP.selected;
         overCtx.lineWidth = (hovering ? 1.85 : 1.7) / zoomK;
-        overCtx.stroke(item.path2d);
-        drawWater(overCtx, set, zoomK, { detail, clipPath: item.path2d });
+        overCtx.miterLimit = MITER_LIMIT;
+        overCtx.stroke(outline);
+        drawWater(overCtx, set, zoomK, { detail, clipPath: outline });
       }
     }
 
@@ -1909,7 +2084,7 @@
         if (!item) continue;
         const [[x0, y0], [x1, y1]] = item.bounds;
         if (x < x0 || y < y0 || x > x1 || y > y1) continue;
-        if (mapCtx.isPointInPath(item.path2d, x * dpr, y * dpr, "evenodd")) return item;
+        if (mapCtx.isPointInPath(outlinePath(item.outline), x * dpr, y * dpr, "evenodd")) return item;
       }
       return null;
     }
@@ -1958,7 +2133,7 @@
           ghost.centroid[0] + (x - ghost.centroid[0]) / ghost.scale,
           ghost.centroid[1] + (y - ghost.centroid[1]) / ghost.scale,
         ];
-        if (pointInPath2d(ghost.item.path2d, local)) return ghost.item;
+        if (pointInPath2d(outlinePath(ghost.item.outline), local)) return ghost.item;
       }
       return null;
     }
@@ -2617,6 +2792,7 @@
         if (isAtlasProposalName(next)) applyProposal(next);
       });
     });
+    requireElement("compare-type-toggle").addEventListener("click", preparePair);
     requireElement("compare-type-menu").addEventListener("pointerdown", (event) => event.stopPropagation());
     requireElement("overlay-panel").addEventListener("pointerdown", (event) => event.stopPropagation());
     requireElement("morph-panel").addEventListener("pointerdown", (event) => event.stopPropagation());
@@ -3037,10 +3213,17 @@
     ensureWater();
     ensurePlaces();
     void countriesPromise
-      .then((full) => {
+      .then(async (full) => {
         if (!full?.objects.countries) return;
         countries = topojson.feature(full, full.objects.countries) as CountryCollection;
         shapeSets.clear();
+        building.clear();
+        await prepareShapes(makeActiveProjection(width, height), activeKind());
+        if (state.proposal === "pair") {
+          await prepareShapes(makeFittedProjection("mercator", pairAreas().mercatorArea), "mercator");
+        }
+        // Mid-drag the light map stays; letting go draws the full one.
+        if (shapes.draft) return;
         refreshShapes();
         requestPaint();
       })

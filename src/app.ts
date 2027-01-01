@@ -2026,11 +2026,12 @@
       svg.setAttribute("class", "icon");
       svg.setAttribute("viewBox", "0 0 16 16");
       svg.setAttribute("aria-hidden", "true");
-      // A square with its width and height marked: this row compares sizes.
+      // A square with its width and height marked: this row compares sizes. The square ends
+      // where the swatches of the other rows end; only the arrow reaches above the text.
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", "M2.75 5.75h6.5a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-6.5a1 1 0 0 1-1-1v-6.5a1 1 0 0 1 1-1z"
-        + "M1.75 2.25h8.5M3.25.9 1.75 2.25l1.5 1.35M8.75.9l1.5 1.35-1.5 1.35"
-        + "M13.75 5.75v8.5M12.4 7.25l1.35-1.5 1.35 1.5M12.4 12.75l1.35 1.5 1.35-1.5");
+      path.setAttribute("d", "M2.5 5.5h6a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"
+        + "M1.5 2.5h8M2.75 1.25 1.5 2.5l1.25 1.25M8.25 1.25 9.5 2.5 8.25 3.75"
+        + "M13.5 5.5v7M12.25 6.75 13.5 5.5l1.25 1.25M12.25 11.25l1.25 1.25 1.25-1.25");
       svg.append(path);
       return svg;
     }

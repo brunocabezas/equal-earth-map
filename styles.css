@@ -42,6 +42,32 @@
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/*
+ * Stands in until Source Sans 3 arrives: a system font scaled to the same widths, so nothing moves at the swap.
+ * 93.4% and 94.6% are averages over the interface text, for Arial and Roboto. Latin only, like the web font.
+ */
+@font-face {
+  font-family: "Source Sans 3 Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  font-weight: 200 500;
+  size-adjust: 93.4%;
+  ascent-override: 109.6%;
+  descent-override: 42.8%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20C0, U+2122;
+}
+
+@font-face {
+  font-family: "Source Sans 3 Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  font-weight: 501 900;
+  size-adjust: 94.6%;
+  ascent-override: 108.2%;
+  descent-override: 42.3%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20C0, U+2122;
+}
+
 :root {
   --ink: #054a52;
   --ink-soft: #4d7378;
@@ -73,7 +99,7 @@
   --label-halo: rgba(237, 246, 249, 0.9);
   --graticule: rgba(237, 246, 249, 0.35);
   --shadow: 0 8px 22px rgba(3, 47, 52, 0.18);
-  --sans: "Source Sans 3", "Segoe UI", sans-serif;
+  --sans: "Source Sans 3", "Source Sans 3 Fallback", "Segoe UI", sans-serif;
   --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
   --radius: 8px;
   --radius-lg: 12px;
@@ -105,7 +131,7 @@ html[lang="zh"] {
 }
 
 html[lang="ru"] {
-  --sans: "Segoe UI", "Source Sans 3", sans-serif;
+  --sans: "Segoe UI", sans-serif;
   --serif: "Iowan Old Style", "Georgia", "Source Serif 4", serif;
 }
 
@@ -784,6 +810,9 @@ main {
   position: absolute;
   top: 0;
   left: 0;
+  /* Full size before the script runs: growing later counts as a layout shift in Arabic, where it moves the starting edge. */
+  width: 100%;
+  height: 100%;
   transform-origin: 0 0;
 }
 
@@ -2420,7 +2449,8 @@ body:has(#about[open]) .map-chrome {
 
   .overlay-legend {
     width: max-content;
-    min-width: min-content;
+    /* Fits the longest row in the web font, so the font's arrival can't change the width. */
+    min-width: 15rem;
     max-width: min(22rem, 100%);
     gap: 8px;
     padding: 12px 14px;
@@ -2433,7 +2463,8 @@ body:has(#about[open]) .map-chrome {
   }
 
   .legend-lead {
-    max-width: 28ch;
+    /* Not in ch: that is the width of a 0, which changes when the web font arrives. */
+    max-width: 12.5rem;
     font-size: var(--type-ui);
   }
 

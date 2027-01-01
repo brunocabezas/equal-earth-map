@@ -200,6 +200,8 @@ Night and ice do the structure. Coral is the only warm UI accent. Ocean and peac
 
 Latin UI stays Source Sans 3. Arabic, simplified Chinese, and Cyrillic fall back to the platform’s script-capable faces so those locales remain readable; they are not a second Latin UI sans.
 
+Until Source Sans 3 arrives, Latin text uses a system font scaled to its widths (`Source Sans 3 Fallback` in `styles.css`), so nothing moves when the fonts swap. Boxes take their width in `rem`, never in `ch`, which changes with the font.
+
 **Character:** The serif is the atlas title plate. The sans is the instrument lettering — humanist, slightly condensed, never Inter.
 
 ### Hierarchy

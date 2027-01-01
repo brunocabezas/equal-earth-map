@@ -227,10 +227,6 @@
         </div>
       </a>
       <div class="bar-end">
-        <button type="button" class="mercator-toggle" id="mercator-toggle" role="switch" aria-checked="true" aria-label="Mercator comparison" data-i18n-aria="mercatorAria">
-          <span data-i18n="mercatorCompact">Mercator</span>
-          <span class="mercator-switch" aria-hidden="true"></span>
-        </button>
         <button type="button" class="bar-action search-toggle" id="search-toggle" aria-label="Search" aria-expanded="false" aria-controls="search-panel" data-i18n-aria="search">
           <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
             <circle cx="7" cy="7" r="4.25" />
@@ -350,6 +346,19 @@
         <p id="map-center-status" class="sr-only" role="status"></p>
         <p id="atlas-status" class="atlas-status" role="status" data-i18n="loading">Loading Natural Earth data…</p>
         <div class="map-chrome left">
+          <div class="panel overlay-panel" id="overlay-panel">
+            <button type="button" class="mercator-toggle" id="mercator-toggle" role="switch" aria-checked="true" aria-label="Mercator comparison" data-i18n-aria="mercatorAria">
+              <span data-i18n="mercatorCompact">Mercator</span>
+              <span class="mercator-switch" aria-hidden="true"></span>
+            </button>
+          </div>
+          <div class="panel morph-panel" id="morph-panel" hidden>
+            <label class="morph-slider" for="morph-range">
+              <span data-i18n="morphEqualEarth">Equal Earth</span>
+              <input id="morph-range" type="range" min="0" max="1000" value="0" step="1" data-i18n-aria="morphAria" aria-label="Blend from Equal Earth toward Mercator" />
+              <span data-i18n="morphMercator">Mercator</span>
+            </label>
+          </div>
           <div class="panel info-panel" id="place-info" hidden role="region" aria-live="polite" aria-labelledby="info-title">
             <button type="button" class="info-close" id="info-close" aria-label="Clear selection" data-i18n-aria="clearSelection">
               <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
@@ -370,13 +379,26 @@
               <span><span class="swatch swatch-ee" aria-hidden="true"></span> <span data-i18n="legendEqualEarth">This map: Equal Earth</span></span>
               <span><span class="swatch swatch-merc" aria-hidden="true"></span> <span data-i18n="legendMercator">Looks this size on Mercator</span></span>
             </div>
-            <div class="legend-off" id="legend-restore" hidden>
-              <p class="legend-status" data-i18n="legendRestoreStatus">True size only.</p>
-              <button type="button" class="legend-restore" id="legend-restore-action" data-i18n="legendRestoreAction">Show Mercator stripes</button>
-            </div>
           </div>
         </div>
         <div class="map-chrome right">
+          <div class="compare-type">
+            <button type="button" class="compare-type-toggle" id="compare-type-toggle" aria-label="Comparison" aria-expanded="false" aria-controls="compare-type-menu" aria-haspopup="menu" data-i18n-aria="compareType">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="2.25" y="3.25" width="7.5" height="9.5" rx="1.4" />
+                <rect x="6.25" y="3.25" width="7.5" height="9.5" rx="1.4" />
+              </svg>
+            </button>
+            <div class="sheet sheet-menu" id="compare-type-menu">
+              <div class="panel">
+                <div role="menu" aria-label="Comparison type" data-i18n-aria="compareTypeMenu">
+                  <button type="button" class="menu-item is-active" role="menuitemradio" data-proposal="overlay" aria-checked="true" data-i18n="compareOverlay">Overlay</button>
+                  <button type="button" class="menu-item" role="menuitemradio" data-proposal="morph" aria-checked="false" data-i18n="compareMorph">Morph</button>
+                  <button type="button" class="menu-item" role="menuitemradio" data-proposal="pair" aria-checked="false" data-i18n="comparePair">Pair</button>
+                </div>
+              </div>
+            </div>
+          </div>
           <div class="zoom-stack" id="atlas-zoom">
             <button type="button" data-zoom="in" aria-label="Zoom in" data-i18n-aria="zoomIn">
               <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9" /></svg>

@@ -159,6 +159,7 @@ The atlas sits in a dark teal instrument case. Night bars frame the globe; ice l
 Density is Operate-mode: compact, scannable, one task at a time. Personality lives in the serif name, the coral mark, and the peach-and-sage countries — not in decoration on every control.
 
 **Key Characteristics:**
+
 - Skobeloff chrome, ice legends, light-blue ocean
 - Source Serif 4 for the product name and place titles only
 - Source Sans 3 for all UI
@@ -171,12 +172,15 @@ Density is Operate-mode: compact, scannable, one task at a time. Personality liv
 Night and ice do the structure. Coral is the only warm UI accent. Ocean and peach belong to the globe, not to buttons. Chrome and ice come from [Coolors 006d77 · 83c5be · edf6f9 · ffddd2 · e29578](https://coolors.co/006d77-83c5be-edf6f9-ffddd2-e29578). The globe water stays the previous light blue (`#b9d2df`), not the Coolors tiffany. Coral is darkened to `#c26148` so focus rings meet 3:1 on ice.
 
 ### Primary
+
 - **Chart coral** (`colors.accent`): Focus rings, search caret, checkbox accent, text selection wash. Bright coral (`colors.accent-bright`) for capital dots on the globe. Text coral (`colors.accent-text`) for links on ice so they meet 4.5:1. Mercator hatch on the globe and legend uses washed coral (`merc-hatch` / `merc-hatch-mute`). City dots get an ice halo (`city-halo`). Not a fill for large surfaces.
 
 ### Secondary
+
 - **Globe ocean** (`colors.ocean`): Equal Earth water fill, the previous light blue. Stage (`colors.stage`) matches it so the empty canvas is the same water. Lakes (`colors.lake`) are a slightly deeper blue on that ocean.
 
 ### Neutral
+
 - **Skobeloff** (`colors.night`) and **well teal** (`colors.night-deep`): Top bar and dark fills.
 - **Ice** (`colors.cream`) and **ice-soft** (`colors.cream-soft`): Type and active pills on night. Night-bar hover and borders mix this ice onto skobeloff; text selection mixes coral.
 - **Ink** (`colors.ink`) and **teal mute** (`colors.ink-soft`): Type on paper. Mute is teal, not gray.
@@ -199,6 +203,7 @@ Latin UI stays Source Sans 3. Arabic, simplified Chinese, and Cyrillic fall back
 **Character:** The serif is the atlas title plate. The sans is the instrument lettering — humanist, slightly condensed, never Inter.
 
 ### Hierarchy
+
 - **Display** (600, 1.25rem, 1.15): Product name in the night bar.
 - **Headline** (600, 1.5rem, 1.2): About and 404 titles.
 - **Title** (600, 1.375rem, 1.2): Selected place name on a legend card. 1.05rem on narrow viewports.
@@ -218,6 +223,7 @@ Full-viewport app shell: night top bar (min-height 64px, 48px on small screens) 
 Floating chrome uses one offset shadow. Surfaces themselves are opaque paper, not glass.
 
 ### Shadow Vocabulary
+
 - **Legend lift** (`0 8px 22px rgba(3, 47, 52, 0.18)`): Panels, zoom stack, status.
 
 **The Offset-Not-Halo Rule.** Shadows have y-offset and blur. Do not use a zero-offset colored glow.
@@ -229,6 +235,7 @@ Pills (`999px`) for projection, center, and segmented choices. Fields `8px`. Leg
 ## Components
 
 ### Buttons
+
 - **Shape:** Full pill, min-height 36px, label type.
 - **Primary (dialog action):** Ink fill, ice type, hover well teal. Used for About wall-map downloads.
 - **Icon (layers, About):** Cream-stroke pill on night with a visible label and a 16px icon; icon-only at 360px and below / short landscape, a 36×36 circle (44×44 on coarse pointers) with a 24px icon. Active layers invert to cream fill and ink.
@@ -238,6 +245,7 @@ Pills (`999px`) for projection, center, and segmented choices. Fields `8px`. Leg
 - **Hover / Focus:** 160ms ease color/background. Focus-visible is a 2px coral ring, 2px offset; on the dismiss X it is a 28px circle around the cross, clear of the text.
 
 ### Cards / Containers
+
 - **Corner Style:** 12px legend cards; 16px dialog.
 - **Background:** Panel cream, opaque.
 - **Shadow Strategy:** Legend lift.
@@ -245,48 +253,61 @@ Pills (`999px`) for projection, center, and segmented choices. Fields `8px`. Leg
 - **Internal Padding:** 12px 14px (search well 6px).
 
 ### Inputs / Fields
+
 - **Style:** Field cream well, 8px radius, 16px text, no inner border. The search input is 36px high, 44px on touch, like the buttons in its bar.
 - **Focus:** 2px coral ring on the well (`box-shadow: 0 0 0 2px`).
 - **Placeholder:** Teal mute at full opacity.
 
 ### Navigation
+
 Night bar, cream brand serif, thin-line globe mark, the ice search well, then labeled Layers and About pills and a Language menu. On ≤1100px the tagline hides and Language shortens to EN / ES / FR / PT / AR / ZH / RU. On ≤720px search becomes a Search icon; the field opens as an ice overlay under the bar, and Search, Layers, and Language menus center under the bar. From 361px to 720px the name sits on the first row and the controls share the second; Search and About are icon-only so Language stays on that row. At 360px and below the serif name hides and Mercator stays the word Mercator so the bar stays one row; Search is icon-only; Language keeps its two-letter code. The globe mark then stands alone as the home link. Skip to map focuses the globe; an ink plus and an inset coral ring mark keyboard focus. Escape leaves the map and hides them. Wall-map downloads live in About as ice pills.
 
 ### About overlay
+
 Full-viewport layer (`100svh`), ice card centered. Title and dismiss X stay pinned; only the prose column scrolls. Opening focuses Close so the heading is not a wrapping coral field — from the About pill and from `?about=open`. The decoder stays the first content. The first paragraph tells how to read filled land vs coral Mercator stripes; a hairline under that decoder separates it from the briefing and UN vote later in the card. Map chrome hides while it is open.
 
 ### Layers popover
+
 Ice card hugging content, with Cities, Labels, Lakes, Rivers, and the lat/long grid as one column of checks (extra layers off until chosen). Countries stay painted and are not listed. Shared URLs use `on=` for extra layers. X to close; opening focuses that X with the coral ring. Anchored to the Layers pill and kept inside the viewport on desktop; centered under the night bar on compact so the card stays in view. On compact, Africa / Americas / Pacific sit in this card so recenter stays reachable without stealing map height. While it is open, the rest of the atlas is inert so keyboard and assistive tech stay in the card.
 
 ### Mercator toggle
+
 A Mercator switch on the map turns the comparison stripes on or off. The thumb slides to the end when comparison is on. Default is on, with every inflated country’s hatch at full strength so the ghosts read as area on the ocean. Pointing at or selecting a country keeps that hatch and greys the others. Off hides the stripes and, at rest, leaves an ice legend card with mute “True size only.” and a Show Mercator stripes chip. An open place card keeps its size sentence and measures, without that restore block. `?compare=off` keeps that state on shared links. On compact and hover-less pointers, tap a country to zoom, open the place card, and keep Mercator’s hatch while comparison is on.
 
 ### Language menu
+
 Ice card under the Language pill, same ice-card grammar as Layers. Opening focuses the current language with the coral ring. Items are native names (English, Español, Français, Português, العربية, 中文, Русский), never flags. The pill shows the current native name on wide viewports and the two-letter code when the bar tightens. `?lang=` keeps the choice on shared links. Arabic mirrors chrome with logical CSS; the globe itself does not flip.
 
 ### Search list and commands
+
 The list opens as soon as the field has focus: three of the countries Mercator stretches most, then the other comparison types, the Mercator switch, Cities, and All commands. Typing finds countries and cities first, then up to three matching commands, with or without accents. Starting with `/` lists only commands. A command presses a control that is already on the page (comparison types, layers, centering, reset, About, languages), so search never holds an action that has no button. Each row is a name over a meta line with its group, plus On when it is active. Arrow keys move through the list, Enter runs the first match, and Tab goes past it.
 
 `/` opens search from anywhere outside a text field, and Escape goes back to where the reader was. With a mouse and a wide screen, a small `/` key in a hairline box sits at the end of the empty field. The Single-key shortcuts command turns off `/`, `+`, `-`, and `0` for people who use speech input (WCAG 2.1.4), and hides that key.
 
 ### Compact search
+
 On desktop the night bar has only the ice search field, not a separate Search button. On ≤720px that field hides and a Search icon sits before Layers; it opens the same ice field as a layer above the map. At 360px and below Layers and About also go icon-only; Mercator keeps the word Mercator beside the switch. Escape and tapping the dimmed map close it.
 
 ### Zoom stack
+
 42×42 (40×40 on small screens) paper buttons in a 12px cluster with hairline dividers.
 
 ### Center cluster
+
 Horizontal ice pill of Africa / Americas / Pacific, inset padding, legend-lift shadow, ink fill on the active cell. Floats bottom-right on the map on viewports wider than 720px. On compact those chips leave the map and live in Layers — navigation, not a chrome row. 44px tall on coarse pointers.
 
 ### Credits
+
 No strip under the map at any width. The projection, wall-map, and Natural Earth credits sit at the end of About, behind the info icon in the night bar. Bottom chrome keeps its own safe-area inset.
 
 ### Checks
+
 18px rounded checkbox, coral fill and ice check when on, 36px row on desktop and 44px on compact or coarse pointers.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** keep Equal Earth as the visual home of the globe; Mercator is a comparison state, not a restyle of the chrome.
 - **Do** put place names in Source Serif 4 and everything else in Source Sans 3.
 - **Do** tint muted text from ice or ink, never from gray.
@@ -294,6 +315,7 @@ No strip under the map at any width. The projection, wall-map, and Natural Earth
 - **Do** set ink on every ice card, including popovers nested in the night bar.
 
 ### Don't:
+
 - **Don't** introduce Inter, system-display faces, or a second sans.
 - **Don't** nest cards in cards or wrap the map in a card.
 - **Don't** add uppercase micro-kickers above headings.

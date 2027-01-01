@@ -13,17 +13,17 @@ Live site: https://trueearthmap.com/
 
 Work on a topic branch, not `master`. Name branches `type/short-kebab-description`.
 
-| Prefix | Use |
-| --- | --- |
-| `feat` | New user-facing behavior |
-| `fix` | Bug fix |
-| `data` | Dataset or content changes |
-| `refactor` | Code change with no behaviour change |
-| `perf` | Faster or lighter, same behaviour |
-| `docs` | README, AGENTS, worklog |
-| `build` | Dependencies, bundler, compile setup |
-| `ci` | GitHub Actions, deploy config |
-| `chore` | Tooling and housekeeping that fits nowhere else |
+| Prefix     | Use                                             |
+| ---------- | ----------------------------------------------- |
+| `feat`     | New user-facing behavior                        |
+| `fix`      | Bug fix                                         |
+| `data`     | Dataset or content changes                      |
+| `refactor` | Code change with no behaviour change            |
+| `perf`     | Faster or lighter, same behaviour               |
+| `docs`     | README, AGENTS, worklog                         |
+| `build`    | Dependencies, bundler, compile setup            |
+| `ci`       | GitHub Actions, deploy config                   |
+| `chore`    | Tooling and housekeeping that fits nowhere else |
 
 Examples: `feat/topbar-filters`, `fix/always-overlay`, `chore/unvendor-cursor-skills`.
 
@@ -51,7 +51,7 @@ bun run serve
 
 That installs D3 and TopoJSON from npm, copies their minified files into `vendor/` (gitignored), compiles TypeScript from `src/` into `dist/`, then serves the site. Open http://127.0.0.1:8777/
 
-`bun run check` lints and type-checks without emitting files. `bun run check:dist` checks the built site’s weight, Content Security Policy, and WCAG 2.2 AA with axe. npm works the same way if you prefer it.
+`bun run check` format-checks, lints, and type-checks without emitting files. `bun run check:dist` checks the built site’s weight, Content Security Policy, and WCAG 2.2 AA with axe. npm works the same way if you prefer it.
 
 ## Version in About
 

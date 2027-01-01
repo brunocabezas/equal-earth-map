@@ -18,16 +18,16 @@
 
 - Time from tap to the new map on screen, before and after:
 
-| | Phone 375px, 4x slower CPU | Desktop 1440px |
-| --- | --- | --- |
-| Overlay to Morph | 2240 to 125 ms | 500 to 51 ms |
-| Morph to Pair, first time | 4560 to 530 ms | 930 to 130 ms |
-| Pair to Overlay | 2400 to 110 ms | 445 to 55 ms |
-| Mercator on | 1780 to 39 ms | 420 to 23 ms |
-| Morph slider, one frame | 1060 to 170 ms | 190 to 71 ms |
-| Reset | 2020 to 340 ms | 440 to 138 ms |
-| Zoom in | 610 to 590 ms | 107 to 106 ms |
-| Hover another country | none | 103 to 20 ms |
+|                           | Phone 375px, 4x slower CPU | Desktop 1440px |
+| ------------------------- | -------------------------- | -------------- |
+| Overlay to Morph          | 2240 to 125 ms             | 500 to 51 ms   |
+| Morph to Pair, first time | 4560 to 530 ms             | 930 to 130 ms  |
+| Pair to Overlay           | 2400 to 110 ms             | 445 to 55 ms   |
+| Mercator on               | 1780 to 39 ms              | 420 to 23 ms   |
+| Morph slider, one frame   | 1060 to 170 ms             | 190 to 71 ms   |
+| Reset                     | 2020 to 340 ms             | 440 to 138 ms  |
+| Zoom in                   | 610 to 590 ms              | 107 to 106 ms  |
+| Hover another country     | none                       | 103 to 20 ms   |
 
 - Longest block while loading on desktop: 386 to 103 ms. Country sizes are measured in slices.
 

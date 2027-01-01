@@ -23,12 +23,12 @@ const PAGES = [
   {
     url: "/",
     name: "layers",
-    before: `document.querySelector("#atlas-controls-toggle")?.click()`
+    before: `document.querySelector("#atlas-controls-toggle")?.click()`,
   },
   {
     url: "/",
     name: "language menu",
-    before: `document.querySelector("#lang-toggle")?.click()`
+    before: `document.querySelector("#lang-toggle")?.click()`,
   },
   {
     url: "/",
@@ -41,13 +41,13 @@ const PAGES = [
       input.focus();
       input.value = "Africa";
       input.dispatchEvent(new Event("input", { bubbles: true }));
-    })()`
+    })()`,
   },
-  { url: "/404.html" }
+  { url: "/404.html" },
 ];
 const SIZES = [
   { width: 320, height: 700, mobile: true },
-  { width: 1440, height: 900, mobile: false }
+  { width: 1440, height: 900, mobile: false },
 ];
 
 const up = async () => (await fetch(`http://127.0.0.1:${PORT}/`).catch(() => null))?.ok;
@@ -57,7 +57,7 @@ if (await up()) {
 }
 const server = spawn("python3", ["-m", "http.server", String(PORT), "--bind", "127.0.0.1"], {
   cwd: root,
-  stdio: "ignore"
+  stdio: "ignore",
 });
 let failed = 0;
 try {
@@ -69,7 +69,7 @@ try {
       try {
         await page.send("Network.enable");
         await page.send("Network.setBlockedURLs", {
-          urls: ["*gc.zgo.at*", "*goatcounter.com*", "*posthog.com*"]
+          urls: ["*gc.zgo.at*", "*goatcounter.com*", "*posthog.com*"],
         });
         for (const { url, name = "", before } of PAGES) {
           await page.go(`http://127.0.0.1:${PORT}${url}`, 2500);
@@ -94,7 +94,7 @@ try {
       } finally {
         await page.close();
       }
-    })
+    }),
   );
 } finally {
   server.kill();

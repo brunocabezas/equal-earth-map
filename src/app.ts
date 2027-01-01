@@ -480,6 +480,126 @@
     return d3.geoEqualEarth().rotate(rotate).fitExtent(extent, { type: "Sphere" });
   }
 
+  const SHORTCUTS_STORAGE = "equal-earth-keys";
+  let shortcutsOn = true;
+
+  /** Single-key shortcuts get in the way of speech input, so they can be turned off (WCAG 2.1.4). */
+  function setShortcuts(on: boolean) {
+    shortcutsOn = on;
+    document.documentElement.classList.toggle("keys-off", !on);
+    const input = requireElement("search");
+    if (on) input.setAttribute("aria-keyshortcuts", "/");
+    else input.removeAttribute("aria-keyshortcuts");
+    try {
+      if (on) localStorage.removeItem(SHORTCUTS_STORAGE);
+      else localStorage.setItem(SHORTCUTS_STORAGE, "off");
+    } catch {
+      // Storage is blocked: the choice lasts for this visit.
+    }
+  }
+
+  try {
+    if (localStorage.getItem(SHORTCUTS_STORAGE) === "off") setShortcuts(false);
+  } catch {
+    // Storage is blocked: shortcuts stay on.
+  }
+
+  function atlasCommands(): AtlasCommand[] {
+    const types: [CompareProposal, AtlasCommand["label"], string][] = [
+      ["overlay", (copy) => copy.compareOverlay, "stripes"],
+      ["morph", (copy) => copy.compareMorph, "blend slider"],
+      ["pair", (copy) => copy.comparePair, "side by side split"]
+    ];
+    const layers: [LayerName, AtlasCommand["label"], string][] = [
+      ["cities", (copy) => copy.layerCities, "capitals"],
+      ["labels", (copy) => copy.layerLabels, "names"],
+      ["lakes", (copy) => copy.layerLakes, "water"],
+      ["rivers", (copy) => copy.layerRivers, "water"],
+      ["graticule", (copy) => copy.layerGraticule, "graticule"]
+    ];
+    const centers: [number, AtlasCommand["label"]][] = [
+      [0, (copy) => copy.centerAfricaTitle],
+      [-90, (copy) => copy.centerAmericasTitle],
+      [150, (copy) => copy.centerPacificTitle]
+    ];
+    const commands: AtlasCommand[] = [
+      ...types.map(([name, label, words]): AtlasCommand => ({
+        control: `[data-proposal="${name}"]`, label, words, group: (copy) => copy.compareType, on: () => state.proposal === name
+      })),
+      {
+        control: "#mercator-toggle",
+        label: (copy) => copy.mercatorAria,
+        group: (copy) => copy.compareType,
+        words: "stripes hide show",
+        on: () => state.compareMode !== "off",
+        available: () => state.proposal === "overlay"
+      },
+      ...layers.map(([name, label, words]): AtlasCommand => ({
+        control: `[data-layer="${name}"]`, label, words, group: (copy) => copy.layers, on: () => state.layers[name]
+      })),
+      ...centers.map(([lon, label]): AtlasCommand => ({
+        control: `[data-center="${lon}"]`, label, group: (copy) => copy.centerMap, on: () => state.center === lon
+      })),
+      { control: '[data-zoom="home"]', label: (copy) => copy.resetView, words: "home world" },
+      { control: "#about-open", label: (copy) => copy.about, words: "help info download sources" },
+      ...ATLAS_LOCALE_ORDER.map((id): AtlasCommand => ({
+        control: `[data-lang="${id}"]`,
+        label: () => ATLAS_LOCALE_META[id].nativeName,
+        group: (copy) => copy.language,
+        words: id,
+        on: () => state.lang === id
+      })),
+      { control: "", label: (copy) => copy.commandKeys, words: "keyboard", on: () => shortcutsOn }
+    ];
+    return commands.filter((command) => command.available?.() ?? true);
+  }
+
+  function foldText(text: string) {
+    return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  }
+
+  /** Every typed word starts a word of the command, in the page's language or in English. */
+  function matchesCommand(command: AtlasCommand, query: string) {
+    const text = [atlasMessages(), atlasMessages("en")]
+      .map((copy) => `${command.label(copy)} ${command.group?.(copy) ?? ""}`)
+      .concat(command.words ?? "")
+      .join(" ");
+    const folded = foldText(text);
+    const words = folded.split(/[\s/]+/);
+    return foldText(query).split(/\s+/).filter(Boolean).every((typed) =>
+      // Chinese has no spaces between words.
+      words.some((word) => word.startsWith(typed)) || (/[^\x00-\x7f]/.test(typed) && folded.includes(typed)));
+  }
+
+  let quietSearchFocus = false;
+
+  /** Puts the cursor back in the search field without opening its list. */
+  function focusSearchQuietly() {
+    quietSearchFocus = true;
+    document.getElementById("search")?.focus();
+    quietSearchFocus = false;
+  }
+
+  let searchReturn: HTMLElement | null = null;
+
+  function openSearchFromKey() {
+    const active = document.activeElement;
+    searchReturn = active instanceof HTMLElement && active !== document.body ? active : requireElement("atlas-stage");
+    if (isCompactView()) {
+      openSearch();
+      return;
+    }
+    closeSheets();
+    const input = requireElement<HTMLInputElement>("search");
+    input.focus();
+    input.select();
+  }
+
+  function isTypingIn(target: EventTarget | null) {
+    if (!(target instanceof HTMLElement)) return false;
+    return target.isContentEditable || target.matches("textarea, select, input:not([type='range'], [type='checkbox'])");
+  }
+
   async function initAtlas() {
     if (atlasReady) {
       atlas?.resize();
@@ -2057,62 +2177,139 @@
       searchInput.removeAttribute("aria-activedescendant");
     }
 
+    function runCommand(command: AtlasCommand) {
+      hideSearchResults();
+      searchInput.value = "";
+      searchReturn = null;
+      closeSheets();
+      closeSearch();
+      stage.focus({ preventScroll: true });
+      if (command.control) document.querySelector<HTMLElement>(command.control)?.click();
+      else setShortcuts(!shortcutsOn);
+      const status = document.getElementById("map-center-status");
+      const copy = atlasMessages();
+      const now = command.on && (command.on() ? copy.commandOn : copy.commandOff);
+      if (status) status.textContent = [command.label(copy), now].filter(Boolean).join(" · ");
+    }
+
+    function commandRow(command: AtlasCommand): SearchRow {
+      const copy = atlasMessages();
+      return {
+        name: command.label(copy),
+        meta: [command.group?.(copy), command.on?.() ? copy.commandOn : ""].filter(Boolean).join(" · "),
+        run: () => runCommand(command)
+      };
+    }
+
+    function countryRow(feature: CountryFeature): SearchRow {
+      return {
+        name: feature.properties.name,
+        meta: t("searchKindCountry"),
+        run: () => {
+          leaveSearch(feature.properties.name);
+          selectCountry(feature, true);
+        }
+      };
+    }
+
+    function cityRow(place: Place): SearchRow {
+      return {
+        name: place.name,
+        meta: `${place.country || t("city")}${place.capital ? ` · ${t("cityMetaCapital")}` : ""}`,
+        run: () => {
+          leaveSearch(place.name);
+          const xy = projection([place.lon, place.lat]);
+          if (!xy) return;
+          showPlace(place, true);
+          zoomToPoint(xy[0], xy[1], 8);
+        }
+      };
+    }
+
+    function leaveSearch(text: string) {
+      hideSearchResults();
+      searchInput.value = text;
+      searchReturn = null;
+      closeSheets();
+      closeSearch();
+    }
+
+    /** What the list offers before anything is typed: striking countries, then a few actions. */
+    function suggestions(): SearchRow[] {
+      const striking = countries.features
+        .flatMap((feature) => {
+          const size = sizeIndex.get(feature.properties.name);
+          return size?.ratio && size.trueKm2 > 1e6 && feature.properties.name !== "Antarctica" ? [{ feature, ratio: size.ratio }] : [];
+        })
+        .sort((a, b) => b.ratio - a.ratio)
+        .slice(0, 3);
+      const first = ["[data-proposal", "#mercator-toggle", '[data-layer="cities"]'];
+      const actions = atlasCommands().filter(({ control, on }) =>
+        first.some((start) => control.startsWith(start)) && !(control.startsWith("[data-proposal") && on?.()));
+      return [
+        ...striking.map(({ feature }) => countryRow(feature)),
+        ...actions.map(commandRow),
+        {
+          name: t("commandAll"),
+          meta: "/",
+          run: () => {
+            searchInput.value = "/";
+            focusSearchQuietly();
+            search("/");
+          }
+        }
+      ];
+    }
+
     function search(query: string) {
       const q = query.trim().toLowerCase();
-      if (q.length < 1) {
-        hideSearchResults();
+      if (!q) {
+        showResults(suggestions(), "");
         return;
       }
-      const countryHits: CountryHit[] = countries.features
-        .filter((d) => d.properties.name.toLowerCase().includes(q))
-        .slice(0, 6)
-        .map((d) => ({ kind: "country", name: d.properties.name, feature: d }));
-      const cityHits: CityHit[] = placeList
-        .filter((d) => d.name.toLowerCase().includes(q))
-        .slice(0, 6)
-        .map((d) => ({ kind: "city", ...d }));
-      const hits: SearchHit[] = [...countryHits, ...cityHits].slice(0, 8);
+      if (q.startsWith("/")) {
+        const typed = q.slice(1).trim();
+        showResults(
+          atlasCommands().filter((command) => matchesCommand(command, typed)).map(commandRow),
+          t("commandEmpty", { query: typed })
+        );
+        return;
+      }
+      const actions = q.length < 2
+        ? []
+        : atlasCommands().filter((command) => matchesCommand(command, q)).slice(0, 3).map(commandRow);
+      const places = [
+        ...countries.features.filter((d) => d.properties.name.toLowerCase().includes(q)).slice(0, 6).map(countryRow),
+        ...placeList.filter((d) => d.name.toLowerCase().includes(q)).slice(0, 6).map(cityRow)
+      ].slice(0, 8 - actions.length);
+      showResults([...places, ...actions], t("searchEmpty", { query: query.trim() }));
+    }
+
+    function showResults(rows: SearchRow[], emptyText: string) {
       results.replaceChildren();
-      searchEmpty.hidden = true;
-      searchEmpty.textContent = "";
-      if (hits.length === 0) {
-        results.hidden = true;
-        searchInput.setAttribute("aria-expanded", "false");
-        searchInput.removeAttribute("aria-activedescendant");
-        searchEmpty.hidden = false;
-        searchEmpty.textContent = t("searchEmpty", { query: query.trim() });
-        return;
-      }
-      results.hidden = false;
-      searchInput.setAttribute("aria-expanded", "true");
-      hits.forEach((hit, index) => {
+      results.scrollTop = 0;
+      searchInput.removeAttribute("aria-activedescendant");
+      results.hidden = !rows.length;
+      searchInput.setAttribute("aria-expanded", String(rows.length > 0));
+      searchEmpty.hidden = rows.length > 0;
+      searchEmpty.textContent = rows.length ? "" : emptyText;
+      rows.forEach((row, index) => {
         const item = document.createElement("li");
         item.setAttribute("role", "presentation");
         const button = document.createElement("button");
         button.type = "button";
+        // Reached with the arrow keys, so that Tab goes past the list.
+        button.tabIndex = -1;
         button.id = `search-opt-${index}`;
         button.setAttribute("role", "option");
         button.setAttribute("aria-selected", "false");
-        const name = document.createTextNode(hit.name);
-        const meta = document.createElement("small");
-        meta.textContent = hit.kind === "country"
-          ? t("searchKindCountry")
-          : `${hit.country || t("city")}${hit.capital ? ` · ${t("cityMetaCapital")}` : ""}`;
-        button.append(name, meta);
-        button.addEventListener("click", () => {
-          hideSearchResults();
-          searchInput.value = hit.name;
-          closeSheets();
-          closeSearch();
-          if (hit.kind === "country") selectCountry(hit.feature, true);
-          else {
-            const xy = projection([hit.lon, hit.lat]);
-            if (xy) {
-              showPlace(hit, true);
-              zoomToPoint(xy[0], xy[1], 8);
-            }
-          }
-        });
+        button.append(row.name);
+        if (row.meta) {
+          const meta = document.createElement("small");
+          meta.textContent = row.meta;
+          button.append(meta);
+        }
+        button.addEventListener("click", row.run);
         button.addEventListener("focus", () => {
           results.querySelectorAll<HTMLElement>("[role='option']").forEach((node) => {
             node.classList.toggle("is-active", node === button);
@@ -2173,7 +2370,33 @@
       closeSheets();
       search(searchInput.value);
     });
+    const openResults = () => {
+      if (!quietSearchFocus && results.hidden) search(searchInput.value);
+    };
+    searchInput.addEventListener("focus", openResults);
+    searchInput.addEventListener("click", openResults);
+    requireElement("search-panel").addEventListener("focusout", (event) => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && !requireElement("search-panel").contains(next)) hideSearchResults();
+    });
     searchInput.addEventListener("keydown", (event) => {
+      if (event.isComposing) return;
+      if (event.key === "Enter" && searchInput.value.replace("/", "").trim() && !results.hidden) {
+        results.querySelector<HTMLButtonElement>("button")?.click();
+        event.preventDefault();
+        return;
+      }
+      if (event.key === "Escape" && searchReturn && !searchInput.value) {
+        const back = searchReturn;
+        searchReturn = null;
+        hideSearchResults();
+        closeSearch();
+        back.focus({ preventScroll: true });
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (event.key === "ArrowDown") openResults();
       if (event.key === "ArrowDown" && !results.hidden) {
         const first = results.querySelector<HTMLButtonElement>("button");
         if (first) {
@@ -2218,7 +2441,7 @@
         buttons[Math.min(index + 1, buttons.length - 1)]?.focus();
         event.preventDefault();
       } else if (event.key === "ArrowUp") {
-        if (index === 0) searchInput.focus();
+        if (index === 0) focusSearchQuietly();
         else buttons[index - 1]?.focus();
         event.preventDefault();
       }
@@ -2417,7 +2640,7 @@
     requireElement("info-close").addEventListener("click", (event) => {
       event.stopPropagation();
       dismissSelection();
-      if (searchInput.offsetParent) searchInput.focus();
+      if (searchInput.offsetParent) focusSearchQuietly();
       else stage.focus();
     });
 
@@ -2447,7 +2670,7 @@
       const feature = selectedFeature();
       if (feature) updateCountryInfo(feature);
       else if (lastCity && !info.hidden) showPlace(lastCity);
-      if (searchInput.value) search(searchInput.value);
+      if (!results.hidden) search(searchInput.value);
     });
     layout({ reset: true });
     applyingUrl = true;
@@ -2846,6 +3069,12 @@
         }
       }
     }
+    const plainKey = shortcutsOn && !event.ctrlKey && !event.metaKey && !event.altKey && !event.isComposing;
+    if (plainKey && event.key === "/" && !isTypingIn(event.target) && !about.open) {
+      event.preventDefault();
+      openSearchFromKey();
+      return;
+    }
     if (event.target instanceof HTMLElement && event.target.matches("input, textarea")) return;
     const zoomRoot = document.getElementById("atlas-zoom");
     if (!zoomRoot) return;
@@ -2853,7 +3082,7 @@
       || Boolean(document.querySelector(".sheet.is-open"))
       || Boolean(document.getElementById("search-panel")?.classList.contains("is-open"))
       || Boolean(document.getElementById("search-results") && !document.getElementById("search-results")?.hidden);
-    if (!mapKeysBlocked) {
+    if (plainKey && !mapKeysBlocked) {
       if (event.key === "+" || event.key === "=") zoomRoot.querySelector<HTMLElement>("[data-zoom=in]")?.click();
       if (event.key === "-" || event.key === "_") zoomRoot.querySelector<HTMLElement>("[data-zoom=out]")?.click();
       if (event.key === "0") zoomRoot.querySelector<HTMLElement>("[data-zoom=home]")?.click();
@@ -2865,7 +3094,7 @@
         hideSearchChrome();
         const active = document.activeElement;
         if (active instanceof HTMLElement && results?.contains(active)) {
-          document.getElementById("search")?.focus();
+          focusSearchQuietly();
         }
         event.preventDefault();
         return;

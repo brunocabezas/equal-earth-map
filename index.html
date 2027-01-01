@@ -241,9 +241,10 @@
               <path d="M10.2 10.2 13.5 13.5" />
             </svg>
             <span class="sr-only" data-i18n="searchCountryOrCity">Search a country or city</span>
-            <input id="search" type="search" placeholder="Greenland, Africa…" autocomplete="off" enterkeyhint="search" maxlength="80" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" aria-haspopup="listbox" data-i18n-placeholder="searchPlaceholder" />
+            <input id="search" type="search" placeholder="Greenland, Africa…" autocomplete="off" enterkeyhint="search" maxlength="80" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" aria-haspopup="listbox" aria-keyshortcuts="/" data-i18n-placeholder="searchPlaceholder" />
+            <kbd class="search-key" aria-hidden="true">/</kbd>
           </label>
-          <ul id="search-results" hidden role="listbox" aria-label="Search results" data-i18n-aria="searchResults"></ul>
+          <ul id="search-results" hidden tabindex="-1" role="listbox" aria-label="Search results" data-i18n-aria="searchResults"></ul>
           <p id="search-empty" class="search-empty" hidden role="status"></p>
         </div>
         <div class="bar-menu bar-menu-end">

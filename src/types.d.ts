@@ -188,7 +188,10 @@ interface AtlasMessages {
   downloadCountries: string;
   downloadCsvFile: string;
   downloadJsonFile: string;
+  aboutUnofficial: string;
   aboutData: string;
+  aboutUpdated: string;
+  aboutSourceLink: string;
   aboutContact: string;
   aboutContactLink: string;
   copyLink: string;

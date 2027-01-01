@@ -33,5 +33,10 @@ vendor/
 /data/countries.json
 /data/countries/
 
+# Hashed CSS and JS written by scripts/hash-assets.mjs
+/styles.*.css
+/version.*.js
+/asset-manifest.json
+
 # Scratch output (screenshots, audits). Never the repo root.
 .tmp/

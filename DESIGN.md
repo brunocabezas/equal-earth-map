@@ -264,7 +264,7 @@ Night bar, cream brand serif, thin-line globe mark, the ice search well, then la
 
 ### About overlay
 
-Full-viewport layer (`100svh`), ice card centered. Title and dismiss X stay pinned; only the prose column scrolls. Opening focuses Close so the heading is not a wrapping coral field — from the About pill and from `?about=open`. The decoder stays the first content. The first paragraph tells how to read filled land vs coral Mercator stripes; a hairline under that decoder separates it from the country CSV and JSON downloads, then the briefing and UN vote later in the card. Map chrome hides while it is open.
+Full-viewport layer (`100svh`), ice card centered. Title and dismiss X stay pinned; only the prose column scrolls. Opening focuses Close so the heading is not a wrapping coral field — from the About pill and from `?about=open`. The decoder stays the first content. The first paragraph tells how to read filled land vs coral Mercator stripes; a hairline under that decoder separates it from the unofficial-map line, the country CSV and JSON downloads, the figure date and Natural Earth link, then the briefing and UN vote later in the card. Map chrome hides while it is open.
 
 ### Layers popover
 

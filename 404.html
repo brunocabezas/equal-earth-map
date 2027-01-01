@@ -2,6 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Page not found — Equal Earth Map</title>
     <meta name="robots" content="noindex" />
@@ -18,6 +22,7 @@
           <ellipse cx="16" cy="16" rx="6.5" ry="13" />
           <path d="M3 16h26" />
         </svg>
+        <span class="sr-only">Equal Earth home</span>
         <div class="brand-copy">
           <span class="brand-name">Equal Earth</span>
           <p>That page is not on this map</p>

@@ -17,6 +17,7 @@
 <!-- Commands run and their result. For UI changes: screenshots at 320px, 375px, and desktop width. -->
 
 - [ ] `bun run check` passes
+- [ ] `bun run build` and `bun run check:dist` pass (if pages or the built site changed)
 - [ ] UI checked at 320px, 375px, and desktop width (if UI changed)
 - [ ] No secrets, generated output, databases or scratch files committed
 

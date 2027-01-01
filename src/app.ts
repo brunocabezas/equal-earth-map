@@ -569,7 +569,7 @@
     const words = folded.split(/[\s/]+/);
     return foldText(query).split(/\s+/).filter(Boolean).every((typed) =>
       // Chinese has no spaces between words.
-      words.some((word) => word.startsWith(typed)) || (/[^\x00-\x7f]/.test(typed) && folded.includes(typed)));
+      words.some((word) => word.startsWith(typed)) || (/[^\x20-\x7e]/.test(typed) && folded.includes(typed)));
   }
 
   let quietSearchFocus = false;
@@ -3189,11 +3189,23 @@
     const version = window.EQUAL_EARTH_VERSION;
     const sha = version?.commit;
     const short = version?.short || (sha ? sha.slice(0, 7) : "");
+    const tag = version?.tag;
     if (!sha || short === "local") {
       el.textContent = t("versionLocal");
       return;
     }
     const date = version?.builtAt ? String(version.builtAt).slice(0, 10) : "";
+    const parts: Array<string | HTMLAnchorElement> = [`${t("versionLabel")} `];
+    if (tag) {
+      const tagLink = document.createElement("a");
+      tagLink.className = "rev";
+      tagLink.href = `https://github.com/${githubRepo()}/releases/tag/${tag}`;
+      tagLink.target = "_blank";
+      tagLink.rel = "noopener noreferrer";
+      tagLink.tabIndex = -1;
+      tagLink.textContent = tag;
+      parts.push(tagLink, " · ");
+    }
     const link = document.createElement("a");
     link.className = "rev";
     link.href = `https://github.com/${githubRepo()}/commit/${sha}`;
@@ -3201,7 +3213,9 @@
     link.rel = "noopener noreferrer";
     link.tabIndex = -1;
     link.textContent = short;
-    el.replaceChildren(`${t("versionLabel")} `, link, date ? ` · ${date}` : "");
+    parts.push(link);
+    if (date) parts.push(` · ${date}`);
+    el.replaceChildren(...parts);
   }
 
   document.getElementById("about-open")?.addEventListener("click", () => {

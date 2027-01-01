@@ -51,11 +51,11 @@ bun run serve
 
 That installs D3 and TopoJSON from npm, copies their minified files into `vendor/` (gitignored), compiles TypeScript from `src/` into `dist/`, then serves the site. Open http://127.0.0.1:8777/
 
-`bun run check` type-checks without emitting files. npm works the same way if you prefer it.
+`bun run check` lints and type-checks without emitting files. `bun run check:dist` checks the built site’s weight, Content Security Policy, and WCAG 2.2 AA with axe. npm works the same way if you prefer it.
 
 ## Version in About
 
-GitHub Pages writes the deployed commit into `version.js` when a release publishes the site. About shows that hash, so it matches the commit GitHub actually shipped. A push to `master` does not deploy.
+GitHub Pages writes the live tag and commit into `version.js` when a release publishes the site. About shows both, so they match what GitHub actually shipped. That file is not committed with a new stamp. A push to `master` does not deploy.
 
 Locally it shows `local`. There is no git hook.
 

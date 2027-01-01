@@ -2,6 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://gc.zgo.at 'sha256-V76Z66mlEkCUCCC70mJ0zEi6alKy7LvG838XXZ0IpUU='; style-src 'self'; img-src 'self' data: https://equal-earth-map.goatcounter.com; font-src 'self'; connect-src 'self' https://equal-earth-map.goatcounter.com; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Equal Earth Projection — Interactive True-Size World Atlas</title>
     <meta
@@ -54,38 +58,19 @@
     <meta name="twitter:image" content="https://trueearthmap.com/og-image.jpg" />
     <meta name="twitter:image:alt" content="Equal Earth projection political world map with true country sizes, unlike Mercator" />
     <link rel="stylesheet" href="styles.css" />
-    <script>
-      (function () {
-        var match = /(?:^|[?&])lang=([a-z]{2})(?:&|$)/.exec(location.search);
-        var id = match && /^(en|es|fr|pt|ar|zh|ru)$/.test(match[1]) ? match[1] : "";
-        if (!id) {
-          try { id = localStorage.getItem("equal-earth-lang") || ""; } catch (e) {}
-        }
-        if (!id && typeof navigator !== "undefined") {
-          var tags = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
-          for (var i = 0; i < tags.length; i += 1) {
-            var tag = String(tags[i] || "").toLowerCase().replace(/_/g, "-");
-            if (tag.indexOf("zh") === 0) { id = "zh"; break; }
-            var base = tag.split("-")[0];
-            if (/^(en|es|fr|pt|ar|ru)$/.test(base)) { id = base; break; }
-          }
-        }
-        if (id === "ar") {
-          document.documentElement.lang = "ar";
-          document.documentElement.dir = "rtl";
-        } else if (id === "zh") {
-          document.documentElement.lang = "zh-Hans";
-        } else if (id && id !== "en") {
-          document.documentElement.lang = id;
-        }
-      })();
-    </script>
+    <script src="dist/lang-init.js"></script>
     <link rel="preload" href="vendor/d3.min.js" as="script" />
     <link rel="preload" href="data/countries-preview.json" as="fetch" crossorigin />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Equal Earth Map",
+            "url": "https://trueearthmap.com/",
+            "inLanguage": ["en", "es", "fr", "pt", "ar", "zh-Hans", "ru"]
+          },
           {
             "@type": "WebApplication",
             "name": "Equal Earth Map",
@@ -114,7 +99,7 @@
             "url": "https://trueearthmap.com/",
             "description": "Interactive Equal Earth projection atlas: a true-size equal-area world map, unlike Mercator. See Africa's real size, search the map, download wall maps.",
             "keywords": "Equal Earth, Equal Earth projection, equal-area projection, Mercator, Mercator projection, world map, true size map, real size map, interactive atlas, Africa true size",
-            "dateModified": "2026-09-20",
+            "dateModified": "2027-01-01",
             "about": { "@type": "Thing", "name": "Equal Earth projection" },
             "speakable": {
               "@type": "SpeakableSpecification",
@@ -215,12 +200,13 @@
   <body>
     <a class="skip-link" href="#atlas-stage" data-i18n="skipToSearch">Skip to map</a>
     <header class="topbar">
-      <a class="brand" id="brand-home" href="./" aria-label="Equal Earth home" data-i18n-aria="brandHome">
+      <a class="brand" id="brand-home" href="./">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="13" />
           <ellipse cx="16" cy="16" rx="6.5" ry="13" />
           <path d="M3 16h26" />
         </svg>
+        <span class="sr-only" data-i18n="brandHome">Equal Earth home</span>
         <div class="brand-copy">
           <h1>Equal Earth</h1>
           <p data-i18n="tagline">Equal Earth projection, not Mercator</p>
@@ -289,7 +275,8 @@
           <span class="action-label" data-i18n="about">About</span>
         </button>
         <div class="bar-menu bar-menu-end">
-          <button type="button" class="bar-btn lang-toggle" id="lang-toggle" aria-label="Language" aria-expanded="false" aria-controls="lang-menu" aria-haspopup="menu" data-i18n-aria="language">
+          <button type="button" class="bar-btn lang-toggle" id="lang-toggle" aria-expanded="false" aria-controls="lang-menu" aria-haspopup="menu">
+            <span class="sr-only" data-i18n="language">Language</span>
             <span class="label-full" id="lang-label-full">English</span>
             <span class="label-short" id="lang-label-short">EN</span>
             <svg class="icon chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.25 8 10.25 12 6.25" /></svg>
@@ -312,11 +299,6 @@
     </header>
 
     <noscript>
-      <style>
-        html, body { overflow: auto; height: auto; }
-        #atlas-status, #atlas-stage, .map-chrome, .skip-link, .bar-end { display: none !important; }
-        main { display: none; }
-      </style>
       <article class="noscript-fallback">
         <h2>This atlas needs JavaScript</h2>
         <p>The interactive Equal Earth map is drawn in the browser. Turn on JavaScript to pan, zoom, and search. The notes and wall maps below still work.</p>
@@ -337,7 +319,7 @@
 
     <main>
       <section id="atlas-view" class="view is-visible" aria-label="Interactive Equal Earth atlas" data-i18n-aria="atlasView">
-        <div id="atlas-stage" tabindex="0" aria-label="Interactive Equal Earth map. Search for a country, or focus the map: arrow keys pan, Enter selects the country in the center, plus and minus zoom, Escape clears the selection or leaves the map." data-i18n-aria="stageAriaPlain">
+        <div id="atlas-stage" role="region" tabindex="0" aria-label="Interactive Equal Earth map. Search for a country, or focus the map: arrow keys pan, Enter selects the country in the center, plus and minus zoom, Escape clears the selection or leaves the map." data-i18n-aria="stageAriaPlain">
           <canvas id="atlas-map" aria-hidden="true"></canvas>
           <canvas id="atlas-overlay" aria-hidden="true"></canvas>
           <svg class="map-reticle" viewBox="0 0 16 16" aria-hidden="true">

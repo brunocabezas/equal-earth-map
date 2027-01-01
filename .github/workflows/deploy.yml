@@ -51,6 +51,7 @@ jobs:
         run: |
           cat > version.js << EOF
           window.EQUAL_EARTH_VERSION = {
+            tag: "${GITHUB_REF_NAME}",
             commit: "${GITHUB_SHA}",
             short: "$(echo "${GITHUB_SHA}" | cut -c1-7)",
             builtAt: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -71,6 +72,10 @@ jobs:
             --exclude package.json \
             --exclude bun.lockb \
             --exclude scripts \
+            --exclude worklog \
+            --exclude eslint.config.js \
+            --exclude .prettierrc.json \
+            --exclude .prettierignore \
             --exclude '*.md' \
             ./ _site/
       - uses: actions/configure-pages@v5

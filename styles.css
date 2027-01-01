@@ -120,6 +120,21 @@ html, body {
   scrollbar-color: var(--ink-soft) var(--night-deep);
 }
 
+html:not(.js):has(body:not(.page-missing)),
+html:not(.js) body:not(.page-missing) {
+  overflow: auto;
+  height: auto;
+}
+
+html:not(.js) body:not(.page-missing) #atlas-status,
+html:not(.js) body:not(.page-missing) #atlas-stage,
+html:not(.js) body:not(.page-missing) .map-chrome,
+html:not(.js) body:not(.page-missing) .skip-link,
+html:not(.js) body:not(.page-missing) .bar-end,
+html:not(.js) body:not(.page-missing) main {
+  display: none !important;
+}
+
 ::selection {
   background: color-mix(in srgb, var(--accent) 28%, transparent);
   color: var(--ink);

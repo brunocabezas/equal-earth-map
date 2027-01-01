@@ -1,0 +1,11 @@
+node_modules/
+dist/
+vendor/
+.tmp/
+bun.lockb
+package-lock.json
+*.code-workspace
+data/
+maps/
+fonts/
+*.min.js

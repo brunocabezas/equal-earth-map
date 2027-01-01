@@ -193,6 +193,7 @@ interface SiteConfig {
 }
 
 interface SiteVersion {
+  tag: string;
   commit: string;
   short: string;
   builtAt: string;

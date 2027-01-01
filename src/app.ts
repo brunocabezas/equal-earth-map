@@ -425,13 +425,25 @@
   }
 
   function blendRaw(t: number) {
-    return (lambda: number, phi: number): [number, number] => {
+    const project = (lambda: number, phi: number): [number, number] => {
       const mercPhi = Math.max(-BLEND_MAX_LAT, Math.min(BLEND_MAX_LAT, phi));
       const merc = d3.geoMercatorRaw(lambda, mercPhi);
       const equal = d3.geoEqualEarthRaw(lambda, phi);
       const u = 1 - t;
       return [u * equal[0] + t * merc[0], u * equal[1] + t * merc[1]];
     };
+    // Needed to know which place is in the middle. y only depends on latitude and grows with it, x is proportional to longitude.
+    const invert = (x: number, y: number): [number, number] => {
+      let south = -Math.PI / 2;
+      let north = Math.PI / 2;
+      for (let i = 0; i < 40; i += 1) {
+        const middle = (south + north) / 2;
+        if (project(0, middle)[1] < y) south = middle;
+        else north = middle;
+      }
+      return [x / project(1, south)[0], south];
+    };
+    return Object.assign(project, { invert });
   }
 
   function makeBlendProjection(t: number, width: number, height: number) {

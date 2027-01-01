@@ -1238,11 +1238,17 @@
       return false;
     }
 
-    function drawWater(ctx: CanvasRenderingContext2D, zoomK: number, clipPath?: Path2D | null) {
+    /** `detail` is the zoom that decides which rivers show; `zoomK` only keeps lines the same width. */
+    function drawWater(
+      ctx: CanvasRenderingContext2D,
+      set: ShapeSet,
+      zoomK: number,
+      { detail = zoomK, clipPath = null }: { detail?: number; clipPath?: Path2D | null } = {}
+    ) {
       if (!state.layers.lakes && !state.layers.rivers) return;
       ctx.save();
       if (clipPath) ctx.clip(clipPath, "evenodd");
-      const lakePath = state.layers.lakes ? lakesOf(shapes) : null;
+      const lakePath = state.layers.lakes ? lakesOf(set) : null;
       if (lakePath) {
         ctx.fillStyle = MAP.lake;
         ctx.fill(lakePath);
@@ -1250,8 +1256,8 @@
       if (state.layers.rivers) {
         ctx.strokeStyle = MAP.river;
         ctx.lineCap = "round";
-        for (const river of riversOf(shapes)) {
-          if ((zoomK < 1.8 && river.rank > 3) || river.rank > 6) continue;
+        for (const river of riversOf(set)) {
+          if ((detail < 1.8 && river.rank > 3) || river.rank > 6) continue;
           ctx.lineWidth = (river.rank <= 2 ? 1.15 : 0.65) / zoomK;
           ctx.stroke(river.path2d);
         }
@@ -1384,19 +1390,17 @@
 
     function makePairHalves(): PairHalf[] {
       const stacked = width < 720;
+      stage.classList.toggle("is-stacked", stacked);
       const top = 12;
       const gap = 10;
+      const title = stacked ? 20 : 28;
       const split = stacked ? top + (height - top) / 2 : width / 2;
       const mercatorArea: [[number, number], [number, number]] = stacked
-        ? [[12, top + 16], [width - 12, split - gap]]
-        : [[12, top + 16], [split - gap, height - 12]];
+        ? [[12, top + title], [width - 12, split - gap]]
+        : [[12, top + title], [split - gap, height - 12]];
       const equalEarthArea: [[number, number], [number, number]] = stacked
-        ? [[12, split + gap + 16], [width - 12, height - 12]]
-        : [[split + gap, top + 16], [width - 12, height - 12]];
-      // Names sit away from the corner where the place card opens.
-      const rtl = document.documentElement.dir === "rtl";
-      const outerEdge = rtl ? 16 : width - 16;
-      const outerAlign = rtl ? "left" : "right";
+        ? [[12, split + gap + title], [width - 12, height - 12]]
+        : [[split + gap, top + title], [width - 12, height - 12]];
       const middle = ([[x0, y0], [x1, y1]]: [[number, number], [number, number]]): [number, number] =>
         [(x0 + x1) / 2, (y0 + y1) / 2];
       return [
@@ -1404,20 +1408,14 @@
           shapes: shapesFor(makeFittedProjection("mercator", mercatorArea), "mercator"),
           scale: 1,
           middle: middle(mercatorArea),
-          frame: stacked ? [0, 0, width, split] : [0, 0, split, height],
-          label: "morphMercator",
-          labelAt: [stacked ? outerEdge : split - 16, top + 12],
-          labelAlign: stacked ? outerAlign : "right"
+          frame: stacked ? [0, 0, width, split] : [0, 0, split, height]
         },
         {
           // The same Equal Earth shapes as the full map, drawn smaller.
           shapes,
           scale: makeFittedProjection("equalEarth", equalEarthArea).scale() / projection.scale(),
           middle: middle(equalEarthArea),
-          frame: stacked ? [0, split, width, height - split] : [split, 0, width - split, height],
-          label: "morphEqualEarth",
-          labelAt: stacked ? [outerEdge, split + 16] : [split + 16, top + 12],
-          labelAlign: stacked ? outerAlign : "left"
+          frame: stacked ? [0, split, width, height - split] : [split, 0, width - split, height]
         }
       ];
     }
@@ -1494,27 +1492,16 @@
     }
 
     function paintPair() {
-      inPairHalves(mapCtx, (half, view) => paintShapes(mapCtx, half.shapes, view.k, false));
+      inPairHalves(mapCtx, (half, view) => {
+        paintShapes(mapCtx, half.shapes, view.k, state.layers.graticule);
+        drawWater(mapCtx, half.shapes, view.k, { detail: currentTransform.k });
+      });
       const [, equalEarth] = pairHalves;
-      if (equalEarth && !worldView()) {
-        const [x, y, w, h] = equalEarth.frame;
-        mapCtx.fillStyle = MAP.cityHalo;
-        if (x) mapCtx.fillRect(x - 1, y, 2, h);
-        else mapCtx.fillRect(x, y - 1, w, 2);
-      }
-      mapCtx.save();
-      mapCtx.font = "600 12px 'Source Sans 3', 'Segoe UI', sans-serif";
-      mapCtx.fillStyle = MAP.label;
-      mapCtx.strokeStyle = MAP.labelHalo;
-      mapCtx.lineWidth = 3;
-      mapCtx.lineJoin = "round";
-      for (const half of pairHalves) {
-        const label = atlasMessages()[half.label];
-        mapCtx.textAlign = half.labelAlign;
-        if (!worldView()) mapCtx.strokeText(label, ...half.labelAt);
-        mapCtx.fillText(label, ...half.labelAt);
-      }
-      mapCtx.restore();
+      if (!equalEarth) return;
+      const [x, y, w, h] = equalEarth.frame;
+      mapCtx.fillStyle = MAP.cityHalo;
+      if (x) mapCtx.fillRect(x - 1, y, 2, h);
+      else mapCtx.fillRect(x, y - 1, w, 2);
     }
 
     function bake(t: ZoomTransform) {
@@ -1531,7 +1518,7 @@
       mapCtx.translate(t.x, t.y);
       mapCtx.scale(t.k, t.k);
       paintShapes(mapCtx, shapes, t.k, state.layers.graticule);
-      drawWater(mapCtx, t.k);
+      drawWater(mapCtx, shapes, t.k);
       mapCtx.restore();
     }
 
@@ -1690,7 +1677,7 @@
     }
 
     /** The hovered and the selected country, redrawn on top with a strong outline. */
-    function drawFocus(set: ShapeSet, zoomK: number) {
+    function drawFocus(set: ShapeSet, zoomK: number, detail = zoomK) {
       for (const item of overlayFocusItems(set)) {
         const hovering = hoverName === item.name;
         overCtx.fillStyle = item.color;
@@ -1702,7 +1689,7 @@
         overCtx.strokeStyle = hovering ? MAP.hover : MAP.selected;
         overCtx.lineWidth = (hovering ? 1.85 : 1.7) / zoomK;
         overCtx.stroke(item.path2d);
-        if (set === shapes && state.proposal !== "pair") drawWater(overCtx, zoomK, item.path2d);
+        drawWater(overCtx, set, zoomK, { detail, clipPath: item.path2d });
       }
     }
 
@@ -1711,7 +1698,21 @@
       overCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       overCtx.clearRect(0, 0, width, height);
       if (state.proposal === "pair") {
-        inPairHalves(overCtx, (half, view) => drawFocus(half.shapes, view.k));
+        const detail = currentTransform.k;
+        inPairHalves(overCtx, (half, view) => drawFocus(half.shapes, view.k, detail));
+        if (interacting || (!state.layers.cities && !state.layers.labels)) return;
+        // The same dots in both halves, a little smaller where the maps are.
+        const dot = Math.max(0.8, Math.min(1, detail * (pairHalves[1]?.scale ?? 1)));
+        const titles = [...stage.querySelectorAll<HTMLElement>(".pair-name")].map((title): LabelBox =>
+          ({ x: title.offsetLeft, y: title.offsetTop, w: title.offsetWidth, h: title.offsetHeight }));
+        for (const { half, view } of pairViews()) {
+          overCtx.save();
+          overCtx.beginPath();
+          overCtx.rect(...half.frame);
+          overCtx.clip();
+          drawPlaces(half.shapes, view, half.frame, { detail, dot, taken: titles });
+          overCtx.restore();
+        }
         return;
       }
       // Mid-gesture the canvas is moved by CSS from the last painted view, so draw in that view.
@@ -1722,39 +1723,48 @@
       drawFocus(shapes, t.k);
       drawSizeOverlays(t);
       overCtx.restore();
-      if (interacting || (!state.layers.cities && !state.layers.labels)) return;
+      if (!interacting) drawPlaces(shapes, t, [0, 0, width, height]);
+    }
+
+    /** City dots and names inside `frame`. Names stay off `taken`; where two would overlap, the more important one stays. */
+    function drawPlaces(
+      set: ShapeSet,
+      view: ZoomTransform,
+      [left, top, w, h]: PairHalf["frame"],
+      { detail = view.k, dot = 1, taken = [] }: { detail?: number; dot?: number; taken?: LabelBox[] } = {}
+    ) {
+      if (!state.layers.cities && !state.layers.labels) return;
       const compact = isCompactView();
       const hideGhostsNow = currentHideGhosts();
       overCtx.save();
       overCtx.font = "600 12px 'Source Sans 3', 'Segoe UI', sans-serif";
       overCtx.textBaseline = "middle";
       const labelCandidates: { place: Place; x: number; y: number }[] = [];
-      for (const { place, xy } of placesOf(shapes)) {
+      for (const { place, xy } of placesOf(set)) {
         if (hideGhostsNow.length && hiddenBySizeOverlay(xy)) continue;
-        const [x, y] = t.apply(xy);
-        if (x < -40 || y < -20 || x > width + 40 || y > height + 20) continue;
-        if (showCityDot(place, t.k, compact)) {
+        const [x, y] = view.apply(xy);
+        if (x < left - 40 || y < top - 20 || x > left + w + 40 || y > top + h + 20) continue;
+        if (showCityDot(place, detail, compact)) {
           overCtx.beginPath();
           overCtx.fillStyle = place.capital ? MAP.capital : MAP.city;
-          overCtx.arc(x, y, place.capital ? 3.2 : 2.1, 0, Math.PI * 2);
+          overCtx.arc(x, y, (place.capital ? 3.2 : 2.1) * dot, 0, Math.PI * 2);
           overCtx.fill();
           overCtx.strokeStyle = MAP.cityHalo;
           overCtx.lineWidth = 1;
           overCtx.stroke();
         }
-        if (showPlaceLabel(place, t.k, compact)) {
+        if (showPlaceLabel(place, detail, compact)) {
           labelCandidates.push({ place, x, y });
         }
       }
       labelCandidates.sort((a, b) => placePriority(b.place) - placePriority(a.place));
-      const placed: LabelBox[] = [];
+      const placed = [...taken];
       overCtx.strokeStyle = MAP.labelHalo;
       overCtx.lineWidth = 3;
       overCtx.lineJoin = "round";
       overCtx.fillStyle = MAP.label;
       for (const item of labelCandidates) {
-        const w = overCtx.measureText(item.place.name).width;
-        const box = { x: item.x + 4, y: item.y - 7, w: w + 8, h: 14 };
+        const box = { x: item.x + 4, y: item.y - 7, w: overCtx.measureText(item.place.name).width + 8, h: 14 };
         if (placed.some((other) => boxesOverlap(box, other))) continue;
         placed.push(box);
         overCtx.strokeText(item.place.name, item.x + 6, item.y);
@@ -1843,10 +1853,14 @@
       return null;
     }
 
+    function pairSideAt(screenX: number, screenY: number) {
+      return pairViews().find(({ half: { frame: [x, y, w, h] } }) =>
+        screenX >= x && screenX < x + w && screenY >= y && screenY < y + h);
+    }
+
     function countryAt(screenX: number, screenY: number) {
       if (state.proposal === "pair") {
-        const side = pairViews().find(({ half: { frame: [x, y, w, h] } }) =>
-          screenX >= x && screenX < x + w && screenY >= y && screenY < y + h);
+        const side = pairSideAt(screenX, screenY);
         return side ? hitCache(side.half.shapes.items, ...side.view.invert([screenX, screenY])) : null;
       }
       return hitCache(shapes.items, ...currentTransform.invert([screenX, screenY]));
@@ -1888,10 +1902,14 @@
     }
 
     function cityAt(screenX: number, screenY: number) {
-      if (!state.layers.cities || state.proposal === "pair") return null;
+      if (!state.layers.cities) return null;
+      const side = state.proposal === "pair" ? pairSideAt(screenX, screenY) : null;
+      const view = side?.view ?? currentTransform;
+      const compact = isCompactView();
       const hide = currentHideGhosts().length > 0;
-      for (const { place, xy } of placesOf(shapes)) {
-        const [x, y] = currentTransform.apply(xy);
+      for (const { place, xy } of placesOf(side?.half.shapes ?? shapes)) {
+        if (!showCityDot(place, currentTransform.k, compact)) continue;
+        const [x, y] = view.apply(xy);
         const r = place.capital ? 6 : 4;
         if ((screenX - x) ** 2 + (screenY - y) ** 2 > r * r) continue;
         if (hide && hiddenBySizeOverlay(xy)) continue;
@@ -2352,7 +2370,7 @@
         closeSheets();
         showPlace(city);
         const xy = projection([city.lon, city.lat]);
-        if (xy && state.proposal !== "pair") zoomToPoint(xy[0], xy[1], 8);
+        if (xy && (state.proposal !== "pair" || !worldView())) zoomToPoint(xy[0], xy[1], 8);
         return;
       }
       const hit = countryHitAt(sx, sy);
@@ -2663,10 +2681,6 @@
     syncProjectionUI();
     onAtlasLocaleChange(() => {
       syncProjectionUI();
-      if (state.proposal === "pair") {
-        refreshShapes();
-        requestPaint();
-      }
       const feature = selectedFeature();
       if (feature) updateCountryInfo(feature);
       else if (lastCity && !info.hidden) showPlace(lastCity);

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 vendor/
+.impeccable/
 .tmp/
 bun.lockb
 package-lock.json

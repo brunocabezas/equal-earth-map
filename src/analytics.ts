@@ -19,7 +19,7 @@
       window.posthog.init(key, {
         api_host: config?.posthogHost || "https://us.i.posthog.com",
         persistence: "memory",
-        capture_pageview: true
+        capture_pageview: true,
       });
     };
     document.head.appendChild(script);

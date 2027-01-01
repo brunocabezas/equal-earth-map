@@ -91,6 +91,6 @@ export async function open(width, height, scale, mobile = false) {
       await ended;
       ws.close();
       await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
-    }
+    },
   };
 }

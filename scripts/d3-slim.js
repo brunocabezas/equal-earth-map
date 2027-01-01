@@ -7,7 +7,7 @@ export {
   geoMercatorRaw,
   geoPath,
   geoGraticule10,
-  geoProjection
+  geoProjection,
 } from "d3-geo";
 export { select, pointer } from "d3-selection";
 export { zoom, zoomIdentity } from "d3-zoom";

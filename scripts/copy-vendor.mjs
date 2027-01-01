@@ -11,16 +11,8 @@ mkdirSync(dest, { recursive: true });
 
 const bundled = spawnSync(
   "bun",
-  [
-    "build",
-    "scripts/d3-slim.js",
-    "--outfile",
-    "vendor/d3.min.js",
-    "--minify",
-    "--format=iife",
-    "--global-name=d3"
-  ],
-  { cwd: root, encoding: "utf8" }
+  ["build", "scripts/d3-slim.js", "--outfile", "vendor/d3.min.js", "--minify", "--format=iife", "--global-name=d3"],
+  { cwd: root, encoding: "utf8" },
 );
 
 if (bundled.status === 0) {
@@ -37,7 +29,4 @@ if (bundled.status === 0) {
   copyFileSync(join(root, "node_modules/d3/dist/d3.min.js"), out);
 }
 
-copyFileSync(
-  join(root, "node_modules/topojson-client/dist/topojson-client.min.js"),
-  join(dest, "topojson.min.js")
-);
+copyFileSync(join(root, "node_modules/topojson-client/dist/topojson-client.min.js"), join(dest, "topojson.min.js"));

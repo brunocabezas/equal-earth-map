@@ -10,7 +10,7 @@
   async function fetchJson<T>(url: string): Promise<T> {
     const response = await fetch(url, { signal: AbortSignal.timeout(DATA_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`${url} ${response.status}`);
-    return await response.json() as T;
+    return (await response.json()) as T;
   }
 
   function focusOverlayControl(el: HTMLElement | null) {
@@ -30,8 +30,14 @@
   }
 
   function isLayerName(value: string | undefined): value is LayerName {
-    return value === "countries" || value === "lakes" || value === "rivers"
-      || value === "cities" || value === "labels" || value === "graticule";
+    return (
+      value === "countries" ||
+      value === "lakes" ||
+      value === "rivers" ||
+      value === "cities" ||
+      value === "labels" ||
+      value === "graticule"
+    );
   }
 
   function isZoomAction(value: string | undefined): value is ZoomAction {
@@ -43,10 +49,21 @@
   }
 
   const PALETTE = [
-    "#ffddd2", "#f3cfc0", "#e8c4b4", "#f5d4c8",
-    "#d4e8ea", "#c5ddd6", "#b8d4cc", "#cfe0dc",
-    "#e8d0c4", "#dcc8bc", "#c9d8d2", "#e4ddd4",
-    "#ffd8cc", "#d0ddd8", "#ecd4c8"
+    "#ffddd2",
+    "#f3cfc0",
+    "#e8c4b4",
+    "#f5d4c8",
+    "#d4e8ea",
+    "#c5ddd6",
+    "#b8d4cc",
+    "#cfe0dc",
+    "#e8d0c4",
+    "#dcc8bc",
+    "#c9d8d2",
+    "#e4ddd4",
+    "#ffd8cc",
+    "#d0ddd8",
+    "#ecd4c8",
   ] as const;
   function cssToken(name: string, fallback: string) {
     const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -75,13 +92,13 @@
     cityHalo: cssToken("--city-halo", "#edf6f9"),
     label: cssToken("--ink", "#054a52"),
     labelHalo: cssToken("--label-halo", "rgba(237, 246, 249, 0.9)"),
-    graticule: cssToken("--graticule", "rgba(237, 246, 249, 0.35)")
+    graticule: cssToken("--graticule", "rgba(237, 246, 249, 0.35)"),
   };
 
   const state: AtlasState = {
     projections: {
       equalEarth: true,
-      mercator: true
+      mercator: true,
     },
     center: defaultAtlasCenter(),
     layers: defaultAtlasLayers(),
@@ -91,7 +108,7 @@
     turnLon: 0,
     selected: null,
     about: false,
-    lang: "en"
+    lang: "en",
   };
   const bootUrl = parseAtlasUrl(location.search);
   state.center = bootUrl.center;
@@ -164,16 +181,21 @@
 
   let atlasReady = false;
   let atlasLoading = false;
-  let atlas: { resize: () => void; dismissSelection: () => boolean; applyCompareMode: (mode: CompareMode) => void } | null = null;
+  let atlas: {
+    resize: () => void;
+    dismissSelection: () => boolean;
+    applyCompareMode: (mode: CompareMode) => void;
+  } | null = null;
 
   const atlasView = requireElement("atlas-view");
   const about = requireElement<HTMLDialogElement>("about");
 
   function atlasHomeHref(): string {
     const host = location.hostname;
-    const origin = host === "localhost" || host === "127.0.0.1"
-      ? `${location.origin}/`
-      : (window.EQUAL_EARTH_SITE && window.EQUAL_EARTH_SITE.siteUrl) || "https://trueearthmap.com/";
+    const origin =
+      host === "localhost" || host === "127.0.0.1"
+        ? `${location.origin}/`
+        : (window.EQUAL_EARTH_SITE && window.EQUAL_EARTH_SITE.siteUrl) || "https://trueearthmap.com/";
     if (state.lang === defaultAtlasLocale()) return origin;
     const url = new URL(origin);
     url.searchParams.set("lang", state.lang);
@@ -235,7 +257,12 @@
       if (k < 6.5) return Boolean(place.capital || place.rank <= 2 || place.pop > 3e6);
       return true;
     }
-    return k >= 3.2 || Boolean(place.capital) || (k >= 1.5 && (place.rank <= 2 || place.pop > 3e6)) || (k < 1.5 && Boolean(place.capital));
+    return (
+      k >= 3.2 ||
+      Boolean(place.capital) ||
+      (k >= 1.5 && (place.rank <= 2 || place.pop > 3e6)) ||
+      (k < 1.5 && Boolean(place.capital))
+    );
   }
 
   function showPlaceLabel(place: Place, k: number, compact: boolean) {
@@ -292,11 +319,12 @@
 
   function sizeNote(ratio: number | null | undefined) {
     if (ratio == null || !Number.isFinite(ratio) || ratio <= 0) return null;
-    const note = ratio > 1
-      ? t("looksLarger", { n: formatFactor(ratio) })
-      : ratio < 1
-        ? t("looksSmaller", { n: formatFactor(1 / ratio) })
-        : null;
+    const note =
+      ratio > 1
+        ? t("looksLarger", { n: formatFactor(ratio) })
+        : ratio < 1
+          ? t("looksSmaller", { n: formatFactor(1 / ratio) })
+          : null;
     return note ? note.replace(/(\d(?:\.\d+)?)×/g, "$1\u2060×") : null;
   }
 
@@ -313,30 +341,51 @@
     if (!origin || !east) return null;
     return {
       origin,
-      pxPerDeg: Math.hypot(east[0] - origin[0], east[1] - origin[1])
+      pxPerDeg: Math.hypot(east[0] - origin[0], east[1] - origin[1]),
     };
   }
 
-  function alignProjectionTo(source: GeoProjection, target: GeoProjection, width: number, height: number, lon0: number) {
+  function alignProjectionTo(
+    source: GeoProjection,
+    target: GeoProjection,
+    width: number,
+    height: number,
+    lon0: number,
+  ) {
     const desired = equatorAnchor(target, lon0);
     if (!desired) return source;
     source.translate([width / 2, height / 2]);
     const first = equatorAnchor(source, lon0);
     if (!first || first.pxPerDeg <= 0) return source;
-    source.scale(source.scale() * desired.pxPerDeg / first.pxPerDeg);
+    source.scale((source.scale() * desired.pxPerDeg) / first.pxPerDeg);
     const origin = source([lon0, 0]);
     if (origin) {
       const t = source.translate();
       source.translate([t[0] + desired.origin[0] - origin[0], t[1] + desired.origin[1] - origin[1]]);
     }
     const extra = Math.max(width, height) * 4;
-    source.clipExtent([[-extra, -extra], [width + extra, height + extra]]);
+    source.clipExtent([
+      [-extra, -extra],
+      [width + extra, height + extra],
+    ]);
     return source;
   }
 
   function makeMeasurePair() {
-    const ee = d3.geoEqualEarth().fitExtent([[20, 20], [420, 420]], { type: "Sphere" });
-    const merc = d3.geoMercator().fitExtent([[20, 20], [420, 420]], mercatorWorld());
+    const ee = d3.geoEqualEarth().fitExtent(
+      [
+        [20, 20],
+        [420, 420],
+      ],
+      { type: "Sphere" },
+    );
+    const merc = d3.geoMercator().fitExtent(
+      [
+        [20, 20],
+        [420, 420],
+      ],
+      mercatorWorld(),
+    );
     alignProjectionTo(merc, ee, 440, 440, 0);
     return { ee, merc };
   }
@@ -346,7 +395,7 @@
       window.goatcounter.count({
         path: `event/${event}`,
         title: event,
-        event: true
+        event: true,
       });
     }
     if (window.posthog && typeof window.posthog.capture === "function") {
@@ -359,13 +408,15 @@
   function mercatorWorld(): GeoJSON.Polygon {
     return {
       type: "Polygon",
-      coordinates: [[
-        [-180, -MERCATOR_MAX_LAT],
-        [180, -MERCATOR_MAX_LAT],
-        [180, MERCATOR_MAX_LAT],
-        [-180, MERCATOR_MAX_LAT],
-        [-180, -MERCATOR_MAX_LAT]
-      ]]
+      coordinates: [
+        [
+          [-180, -MERCATOR_MAX_LAT],
+          [180, -MERCATOR_MAX_LAT],
+          [180, MERCATOR_MAX_LAT],
+          [-180, MERCATOR_MAX_LAT],
+          [-180, -MERCATOR_MAX_LAT],
+        ],
+      ],
     };
   }
 
@@ -381,7 +432,10 @@
 
   function measureExtent(width: number, height: number): [[number, number], [number, number]] {
     const pad = 18;
-    const extent: [[number, number], [number, number]] = [[pad, pad], [width - pad, height - pad]];
+    const extent: [[number, number], [number, number]] = [
+      [pad, pad],
+      [width - pad, height - pad],
+    ];
     const view = atlasView.getBoundingClientRect();
     if (!view.width) return extent;
     const info = document.getElementById("place-info");
@@ -408,7 +462,7 @@
       const extra = Math.max(width, height) * 2;
       projection.clipExtent([
         [extent[0][0] - extra, extent[0][1] - extra],
-        [extent[1][0] + extra, extent[1][1] + extra]
+        [extent[1][0] + extra, extent[1][1] + extra],
       ]);
       return projection;
     }
@@ -417,21 +471,15 @@
     return projection;
   }
 
-  const BLEND_MAX_LAT = 85 * Math.PI / 180;
+  const BLEND_MAX_LAT = (85 * Math.PI) / 180;
 
-  function pinExtentCenter(
-    projection: GeoProjection,
-    extent: [[number, number], [number, number]]
-  ) {
+  function pinExtentCenter(projection: GeoProjection, extent: [[number, number], [number, number]]) {
     const xy = projection([state.center - state.turnLon, 0]);
     if (!xy || !Number.isFinite(xy[0]) || !Number.isFinite(xy[1])) return;
     const cx = (extent[0][0] + extent[1][0]) / 2;
     const cy = (extent[0][1] + extent[1][1]) / 2;
     const translate = projection.translate();
-    projection.translate([
-      translate[0] + cx - xy[0],
-      translate[1] + cy - xy[1]
-    ]);
+    projection.translate([translate[0] + cx - xy[0], translate[1] + cy - xy[1]]);
   }
 
   function blendRaw(t: number) {
@@ -471,10 +519,7 @@
     return makeProjection("equalEarth", width, height);
   }
 
-  function makeFittedProjection(
-    name: ProjectionName,
-    extent: [[number, number], [number, number]]
-  ) {
+  function makeFittedProjection(name: ProjectionName, extent: [[number, number], [number, number]]) {
     const rotate = projectionRotate();
     if (name === "mercator") return fitMercator(extent).rotate(rotate);
     return d3.geoEqualEarth().rotate(rotate).fitExtent(extent, { type: "Sphere" });
@@ -508,23 +553,27 @@
     const types: [CompareProposal, AtlasCommand["label"], string][] = [
       ["overlay", (copy) => copy.compareOverlay, "stripes"],
       ["morph", (copy) => copy.compareMorph, "blend slider"],
-      ["pair", (copy) => copy.comparePair, "side by side split"]
+      ["pair", (copy) => copy.comparePair, "side by side split"],
     ];
     const layers: [LayerName, AtlasCommand["label"], string][] = [
       ["cities", (copy) => copy.layerCities, "capitals"],
       ["labels", (copy) => copy.layerLabels, "names"],
       ["lakes", (copy) => copy.layerLakes, "water"],
       ["rivers", (copy) => copy.layerRivers, "water"],
-      ["graticule", (copy) => copy.layerGraticule, "graticule"]
+      ["graticule", (copy) => copy.layerGraticule, "graticule"],
     ];
     const centers: [number, AtlasCommand["label"]][] = [
       [0, (copy) => copy.centerAfricaTitle],
       [-90, (copy) => copy.centerAmericasTitle],
-      [150, (copy) => copy.centerPacificTitle]
+      [150, (copy) => copy.centerPacificTitle],
     ];
     const commands: AtlasCommand[] = [
       ...types.map(([name, label, words]): AtlasCommand => ({
-        control: `[data-proposal="${name}"]`, label, words, group: (copy) => copy.compareType, on: () => state.proposal === name
+        control: `[data-proposal="${name}"]`,
+        label,
+        words,
+        group: (copy) => copy.compareType,
+        on: () => state.proposal === name,
       })),
       {
         control: "#mercator-toggle",
@@ -532,13 +581,20 @@
         group: (copy) => copy.compareType,
         words: "stripes hide show",
         on: () => state.compareMode !== "off",
-        available: () => state.proposal === "overlay"
+        available: () => state.proposal === "overlay",
       },
       ...layers.map(([name, label, words]): AtlasCommand => ({
-        control: `[data-layer="${name}"]`, label, words, group: (copy) => copy.layers, on: () => state.layers[name]
+        control: `[data-layer="${name}"]`,
+        label,
+        words,
+        group: (copy) => copy.layers,
+        on: () => state.layers[name],
       })),
       ...centers.map(([lon, label]): AtlasCommand => ({
-        control: `[data-center="${lon}"]`, label, group: (copy) => copy.centerMap, on: () => state.center === lon
+        control: `[data-center="${lon}"]`,
+        label,
+        group: (copy) => copy.centerMap,
+        on: () => state.center === lon,
       })),
       { control: '[data-zoom="home"]', label: (copy) => copy.resetView, words: "home world" },
       { control: "#about-open", label: (copy) => copy.about, words: "help info download sources" },
@@ -547,9 +603,9 @@
         label: () => ATLAS_LOCALE_META[id].nativeName,
         group: (copy) => copy.language,
         words: id,
-        on: () => state.lang === id
+        on: () => state.lang === id,
       })),
-      { control: "", label: (copy) => copy.commandKeys, words: "keyboard", on: () => shortcutsOn }
+      { control: "", label: (copy) => copy.commandKeys, words: "keyboard", on: () => shortcutsOn },
     ];
     return commands.filter((command) => command.available?.() ?? true);
   }
@@ -567,9 +623,14 @@
       .join(" ");
     const folded = foldText(text);
     const words = folded.split(/[\s/]+/);
-    return foldText(query).split(/\s+/).filter(Boolean).every((typed) =>
-      // Chinese has no spaces between words.
-      words.some((word) => word.startsWith(typed)) || (/[^\x20-\x7e]/.test(typed) && folded.includes(typed)));
+    return foldText(query)
+      .split(/\s+/)
+      .filter(Boolean)
+      .every(
+        (typed) =>
+          // Chinese has no spaces between words.
+          words.some((word) => word.startsWith(typed)) || (/[^\x20-\x7e]/.test(typed) && folded.includes(typed)),
+      );
   }
 
   let quietSearchFocus = false;
@@ -753,7 +814,10 @@
     function viewOn(lonlat: [number, number], k: number) {
       const xy = projection(lonlat);
       return validPoint(xy)
-        ? d3.zoomIdentity.translate(width / 2, height / 2).scale(k).translate(-xy[0], -xy[1])
+        ? d3.zoomIdentity
+            .translate(width / 2, height / 2)
+            .scale(k)
+            .translate(-xy[0], -xy[1])
         : null;
     }
 
@@ -763,7 +827,7 @@
       const lon = state.center - state.turnLon;
       const top = projection([lon, 84]);
       const bottom = projection([lon, -84]);
-      const limit = top && bottom ? (bottom[1] - top[1]) / 2 * from.k : 0;
+      const limit = top && bottom ? ((bottom[1] - top[1]) / 2) * from.k : 0;
       const y = Math.max(-limit, Math.min(limit, from.y + dy - home.y));
       return d3.zoomIdentity.translate(from.x, home.y + y).scale(from.k);
     }
@@ -807,7 +871,7 @@
         const ratio = eeArea > 1 ? mercArea / eeArea : null;
         return {
           trueKm2: km2(feature),
-          ratio: Number.isFinite(ratio) && ratio !== null && ratio > 0 ? ratio : null
+          ratio: Number.isFinite(ratio) && ratio !== null && ratio > 0 ? ratio : null,
         };
       };
     }
@@ -840,7 +904,8 @@
       return -event.deltaY * unit * (event.ctrlKey ? 8 : 1);
     }
 
-    const zoom = d3.zoom<HTMLElement, unknown>()
+    const zoom = d3
+      .zoom<HTMLElement, unknown>()
       .scaleExtent(ZOOM_RANGE)
       .duration(0)
       .filter((event) => {
@@ -965,11 +1030,20 @@
     function shapeTracer(target: GeoProjection) {
       let path2d = new Path2D();
       let light = new Path2D();
-      let lightX = 0, lightY = 0;
+      let lightX = 0,
+        lightY = 0;
       let empty = true;
-      let minX = 0, minY = 0, maxX = 0, maxY = 0;
-      let startX = 0, startY = 0, lastX = 0, lastY = 0;
-      let sumX = 0, sumY = 0, sumArea = 0;
+      let minX = 0,
+        minY = 0,
+        maxX = 0,
+        maxY = 0;
+      let startX = 0,
+        startY = 0,
+        lastX = 0,
+        lastY = 0;
+      let sumX = 0,
+        sumY = 0,
+        sumArea = 0;
       const addPoint = (x: number, y: number) => {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
@@ -1013,7 +1087,7 @@
         },
         arc(x, y, radius, from, to) {
           path2d.arc(x, y, radius, from, to);
-        }
+        },
       });
       return (object: D3GeoObject): ShapeTrace | null => {
         path2d = new Path2D();
@@ -1027,10 +1101,11 @@
         return {
           path2d,
           light,
-          bounds: [[minX, minY], [maxX, maxY]],
-          centroid: sumArea
-            ? [sumX / sumArea, sumY / sumArea]
-            : [(minX + maxX) / 2, (minY + maxY) / 2]
+          bounds: [
+            [minX, minY],
+            [maxX, maxY],
+          ],
+          centroid: sumArea ? [sumX / sumArea, sumY / sumArea] : [(minX + maxX) / 2, (minY + maxY) / 2],
         };
       };
     }
@@ -1051,9 +1126,7 @@
         items.push(item);
         byName.set(name, item);
       }
-      const ghosts = items
-        .flatMap((item) => ghostHideData(item) ?? [])
-        .sort((a, b) => b.scale - a.scale);
+      const ghosts = items.flatMap((item) => ghostHideData(item) ?? []).sort((a, b) => b.scale - a.scale);
       return {
         projection: target,
         draft,
@@ -1061,7 +1134,7 @@
         outline: trace(kind === "globe" ? { type: "Sphere" } : mercatorWorld())?.path2d ?? null,
         items,
         byName,
-        ghosts
+        ghosts,
       };
     }
 
@@ -1073,7 +1146,7 @@
         state.proposal === "morph" ? state.morphT : 0,
         ...target.rotate(),
         target.scale().toFixed(4),
-        ...target.translate().map((n) => n.toFixed(3))
+        ...target.translate().map((n) => n.toFixed(3)),
       ].join(" ");
       const set = shapeSets.get(key) ?? buildShapes(target, kind, false);
       shapeSets.delete(key);
@@ -1167,7 +1240,7 @@
         x0: Math.min(sx0, sx1),
         y0: Math.min(sy0, sy1),
         x1: Math.max(sx0, sx1),
-        y1: Math.max(sy0, sy1)
+        y1: Math.max(sy0, sy1),
       };
     }
 
@@ -1216,9 +1289,12 @@
     }
 
     function currentHideGhosts() {
-      const key = overlayMode() && state.layers.countries
-        ? (state.compareMode === "always" ? "always" : `h:${hoverName || ""}:${state.selected || ""}`)
-        : "";
+      const key =
+        overlayMode() && state.layers.countries
+          ? state.compareMode === "always"
+            ? "always"
+            : `h:${hoverName || ""}:${state.selected || ""}`
+          : "";
       if (key === hideGhostsKey) return hideGhosts;
       hideGhostsKey = key;
       hideGhosts = key ? activeGhosts() : [];
@@ -1241,7 +1317,7 @@
         if (xy[0] < ghost.x0 || xy[0] > ghost.x1 || xy[1] < ghost.y0 || xy[1] > ghost.y1) continue;
         const local: [number, number] = [
           ghost.centroid[0] + (xy[0] - ghost.centroid[0]) / ghost.scale,
-          ghost.centroid[1] + (xy[1] - ghost.centroid[1]) / ghost.scale
+          ghost.centroid[1] + (xy[1] - ghost.centroid[1]) / ghost.scale,
         ];
         if (pointInPath2d(ghost.item.path2d, local) && !pointInPath2d(ghost.item.path2d, xy)) return true;
       }
@@ -1253,7 +1329,7 @@
       ctx: CanvasRenderingContext2D,
       set: ShapeSet,
       zoomK: number,
-      { detail = zoomK, clipPath = null }: { detail?: number; clipPath?: Path2D | null } = {}
+      { detail = zoomK, clipPath = null }: { detail?: number; clipPath?: Path2D | null } = {},
     ) {
       if (!state.layers.lakes && !state.layers.rivers) return;
       ctx.save();
@@ -1279,7 +1355,7 @@
       ctx: CanvasRenderingContext2D,
       item: CountryCacheItem,
       fn: (apparent: number) => void,
-      { clipPath = null }: { clipPath?: Path2D | null } = {}
+      { clipPath = null }: { clipPath?: Path2D | null } = {},
     ) {
       const apparent = item.apparent;
       const centroid = itemCentroid(item);
@@ -1309,13 +1385,15 @@
       ctx: CanvasRenderingContext2D,
       item: CountryCacheItem,
       zoomK: number,
-      { muted = false }: { muted?: boolean } = {}
+      { muted = false }: { muted?: boolean } = {},
     ) {
-      return withApparentTransform(ctx, item, (apparent) => {
-        ctx.strokeStyle = muted ? MAP.mercMuteStroke : MAP.mercStroke;
-        ctx.lineWidth = (muted ? 1.6 : 2.4) / (zoomK * apparent);
-        ctx.stroke(outlineAt(item, zoomK * apparent));
-      }) > 0;
+      return (
+        withApparentTransform(ctx, item, (apparent) => {
+          ctx.strokeStyle = muted ? MAP.mercMuteStroke : MAP.mercStroke;
+          ctx.lineWidth = (muted ? 1.6 : 2.4) / (zoomK * apparent);
+          ctx.stroke(outlineAt(item, zoomK * apparent));
+        }) > 0
+      );
     }
 
     const mercHatchByCtx = new WeakMap<CanvasRenderingContext2D, { full: CanvasPattern; mute: CanvasPattern }>();
@@ -1375,7 +1453,7 @@
       ctx: CanvasRenderingContext2D,
       item: CountryCacheItem,
       zoomK: number,
-      { muted = false }: { muted?: boolean } = {}
+      { muted = false }: { muted?: boolean } = {},
     ) {
       const apparent = item.apparent;
       const matrix = apparentMatrix(item);
@@ -1392,10 +1470,12 @@
         return true;
       }
       ctx.restore();
-      return withApparentTransform(ctx, item, () => {
-        applyMercHatch(ctx, muted, zoomK, apparent);
-        ctx.fill(item.path2d);
-      }) > 0;
+      return (
+        withApparentTransform(ctx, item, () => {
+          applyMercHatch(ctx, muted, zoomK, apparent);
+          ctx.fill(item.path2d);
+        }) > 0
+      );
     }
 
     function makePairHalves(draft: boolean): PairHalf[] {
@@ -1406,27 +1486,41 @@
       const title = stacked ? 20 : 28;
       const split = stacked ? top + (height - top) / 2 : width / 2;
       const mercatorArea: [[number, number], [number, number]] = stacked
-        ? [[12, top + title], [width - 12, split - gap]]
-        : [[12, top + title], [split - gap, height - 12]];
+        ? [
+            [12, top + title],
+            [width - 12, split - gap],
+          ]
+        : [
+            [12, top + title],
+            [split - gap, height - 12],
+          ];
       const equalEarthArea: [[number, number], [number, number]] = stacked
-        ? [[12, split + gap + title], [width - 12, height - 12]]
-        : [[split + gap, top + title], [width - 12, height - 12]];
-      const middle = ([[x0, y0], [x1, y1]]: [[number, number], [number, number]]): [number, number] =>
-        [(x0 + x1) / 2, (y0 + y1) / 2];
+        ? [
+            [12, split + gap + title],
+            [width - 12, height - 12],
+          ]
+        : [
+            [split + gap, top + title],
+            [width - 12, height - 12],
+          ];
+      const middle = ([[x0, y0], [x1, y1]]: [[number, number], [number, number]]): [number, number] => [
+        (x0 + x1) / 2,
+        (y0 + y1) / 2,
+      ];
       return [
         {
           shapes: shapesFor(makeFittedProjection("mercator", mercatorArea), "mercator", draft),
           scale: 1,
           middle: middle(mercatorArea),
-          frame: stacked ? [0, 0, width, split] : [0, 0, split, height]
+          frame: stacked ? [0, 0, width, split] : [0, 0, split, height],
         },
         {
           // The same Equal Earth shapes as the full map, drawn smaller.
           shapes,
           scale: makeFittedProjection("equalEarth", equalEarthArea).scale() / projection.scale(),
           middle: middle(equalEarthArea),
-          frame: stacked ? [0, split, width, height - split] : [split, 0, width - split, height]
-        }
+          frame: stacked ? [0, split, width, height - split] : [split, 0, width - split, height],
+        },
       ];
     }
 
@@ -1476,7 +1570,7 @@
       const size = half.scale * k;
       const middle: [number, number] = [
         point[0] + (half.middle[0] - at[0]) / size,
-        point[1] + (half.middle[1] - at[1]) / size
+        point[1] + (half.middle[1] - at[1]) / size,
       ];
       // Zooming out eases to the whole map, which always sits in the middle.
       const reach = Math.max(0, Math.min(1, (k - 1.05) / 0.6));
@@ -1588,12 +1682,8 @@
       }
       if (hit) {
         const stats = sizeIndex.get(hit.name);
-        const inflation = overlayMode() || state.projections.mercator
-          ? formatInflation(stats?.ratio)
-          : null;
-        const tip = inflation
-          ? `${hit.name} · ${inflation}`
-          : hit.name;
+        const inflation = overlayMode() || state.projections.mercator ? formatInflation(stats?.ratio) : null;
+        const tip = inflation ? `${hit.name} · ${inflation}` : hit.name;
         showTip(vx, vy, tip);
         stage.style.cursor = "pointer";
       } else {
@@ -1607,7 +1697,7 @@
       ctx: CanvasRenderingContext2D,
       item: CountryCacheItem,
       zoomK: number,
-      { muted, dimmed }: { muted: boolean; dimmed: boolean }
+      { muted, dimmed }: { muted: boolean; dimmed: boolean },
     ) {
       withOverlayDim(ctx, dimmed, () => {
         drawApparentFill(ctx, item, zoomK, { muted });
@@ -1632,8 +1722,16 @@
       const { canvas, ctx } = layer;
       const sized = canvas.width === overlayCanvas.width && canvas.height === overlayCanvas.height;
       const view = layer.view;
-      if (sized && layer.look === look && layer.shapes === shapes
-        && view && view.k === t.k && view.x === t.x && view.y === t.y) return canvas;
+      if (
+        sized &&
+        layer.look === look &&
+        layer.shapes === shapes &&
+        view &&
+        view.k === t.k &&
+        view.x === t.x &&
+        view.y === t.y
+      )
+        return canvas;
       if (!sized) {
         canvas.width = overlayCanvas.width;
         canvas.height = overlayCanvas.height;
@@ -1658,7 +1756,7 @@
         x0: Math.floor((ghost.x0 * t.k + t.x - pad) * dpr),
         y0: Math.floor((ghost.y0 * t.k + t.y - pad) * dpr),
         x1: Math.ceil((ghost.x1 * t.k + t.x + pad) * dpr),
-        y1: Math.ceil((ghost.y1 * t.k + t.y + pad) * dpr)
+        y1: Math.ceil((ghost.y1 * t.k + t.y + pad) * dpr),
       };
     }
 
@@ -1705,7 +1803,7 @@
           const { name } = ghost.item;
           drawGhost(overCtx, ghost.item, t.k, {
             muted: name !== state.selected && name !== hoverName,
-            dimmed: Boolean(state.selected) && name !== state.selected
+            dimmed: Boolean(state.selected) && name !== state.selected,
           });
         }
       }
@@ -1739,8 +1837,12 @@
         if (interacting || (!state.layers.cities && !state.layers.labels)) return;
         // The same dots in both halves, a little smaller where the maps are.
         const dot = Math.max(0.8, Math.min(1, detail * (pairHalves[1]?.scale ?? 1)));
-        const titles = [...stage.querySelectorAll<HTMLElement>(".pair-name")].map((title): LabelBox =>
-          ({ x: title.offsetLeft, y: title.offsetTop, w: title.offsetWidth, h: title.offsetHeight }));
+        const titles = [...stage.querySelectorAll<HTMLElement>(".pair-name")].map((title): LabelBox => ({
+          x: title.offsetLeft,
+          y: title.offsetTop,
+          w: title.offsetWidth,
+          h: title.offsetHeight,
+        }));
         for (const { half, view } of pairViews()) {
           overCtx.save();
           overCtx.beginPath();
@@ -1767,7 +1869,7 @@
       set: ShapeSet,
       view: ZoomTransform,
       [left, top, w, h]: PairHalf["frame"],
-      { detail = view.k, dot = 1, taken = [] }: { detail?: number; dot?: number; taken?: LabelBox[] } = {}
+      { detail = view.k, dot = 1, taken = [] }: { detail?: number; dot?: number; taken?: LabelBox[] } = {},
     ) {
       if (!state.layers.cities && !state.layers.labels) return;
       const compact = isCompactView();
@@ -1813,7 +1915,10 @@
       if (!projection || !transform || !transform.k) return null;
       const invert = projection.invert;
       if (!invert) return null;
-      const lonlat = invert.call(projection, [(width / 2 - transform.x) / transform.k, (height / 2 - transform.y) / transform.k]);
+      const lonlat = invert.call(projection, [
+        (width / 2 - transform.x) / transform.k,
+        (height / 2 - transform.y) / transform.k,
+      ]);
       if (!lonlat || !Number.isFinite(lonlat[0]) || !Number.isFinite(lonlat[1])) return null;
       return lonlat;
     }
@@ -1822,7 +1927,11 @@
      * Fits the map to the stage again. The zoom and the place in the middle stay,
      * unless the view is `reset` or the whole map should be `centered` at the same zoom.
      */
-    function layout({ reset = false, centered = false, refit = true }: { reset?: boolean; centered?: boolean; refit?: boolean } = {}) {
+    function layout({
+      reset = false,
+      centered = false,
+      refit = true,
+    }: { reset?: boolean; centered?: boolean; refit?: boolean } = {}) {
       width = stage.clientWidth || atlasView.clientWidth;
       height = stage.clientHeight || atlasView.clientHeight;
       if (refit) fittedStage = null;
@@ -1833,7 +1942,7 @@
       sizeCanvases();
       let next = d3.zoomIdentity;
       if (centered) next = homeView(prev.k);
-      else if (!reset) next = shapes === shapesBefore ? prev : (lonlat && viewOn(lonlat, prev.k)) ?? prev;
+      else if (!reset) next = shapes === shapesBefore ? prev : ((lonlat && viewOn(lonlat, prev.k)) ?? prev);
       currentTransform = next;
       d3.select(stage).call(zoom.transform, next);
       requestPaint();
@@ -1890,8 +1999,13 @@
     }
 
     function pairSideAt(screenX: number, screenY: number) {
-      return pairViews().find(({ half: { frame: [x, y, w, h] } }) =>
-        screenX >= x && screenX < x + w && screenY >= y && screenY < y + h);
+      return pairViews().find(
+        ({
+          half: {
+            frame: [x, y, w, h],
+          },
+        }) => screenX >= x && screenX < x + w && screenY >= y && screenY < y + h,
+      );
     }
 
     function countryAt(screenX: number, screenY: number) {
@@ -1904,7 +2018,7 @@
 
     function countryInCenter() {
       const [, equalEarth] = pairHalves;
-      return countryAt(...(equalEarth?.middle ?? [width / 2, height / 2] as [number, number]));
+      return countryAt(...(equalEarth?.middle ?? ([width / 2, height / 2] as [number, number])));
     }
 
     function syncMapCenterStatus() {
@@ -1926,7 +2040,7 @@
         if (x < ghost.x0 || x > ghost.x1 || y < ghost.y0 || y > ghost.y1) continue;
         const local: [number, number] = [
           ghost.centroid[0] + (x - ghost.centroid[0]) / ghost.scale,
-          ghost.centroid[1] + (y - ghost.centroid[1]) / ghost.scale
+          ghost.centroid[1] + (y - ghost.centroid[1]) / ghost.scale,
         ];
         if (pointInPath2d(ghost.item.path2d, local)) return ghost.item;
       }
@@ -2029,9 +2143,12 @@
       // A square with its width and height marked: this row compares sizes. The square ends
       // where the swatches of the other rows end; only the arrow reaches above the text.
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", "M2.5 5.5h6a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"
-        + "M1.5 2.5h8M2.75 1.25 1.5 2.5l1.25 1.25M8.25 1.25 9.5 2.5 8.25 3.75"
-        + "M13.5 5.5v7M12.25 6.75 13.5 5.5l1.25 1.25M12.25 11.25l1.25 1.25 1.25-1.25");
+      path.setAttribute(
+        "d",
+        "M2.5 5.5h6a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z" +
+          "M1.5 2.5h8M2.75 1.25 1.5 2.5l1.25 1.25M8.25 1.25 9.5 2.5 8.25 3.75" +
+          "M13.5 5.5v7M12.25 6.75 13.5 5.5l1.25 1.25M12.25 11.25l1.25 1.25 1.25-1.25",
+      );
       svg.append(path);
       return svg;
     }
@@ -2083,30 +2200,30 @@
       const note = sizeNote(stats.ratio);
       meta.textContent = "";
       if (note) {
-        area.textContent = comparing
-          ? t("countryExplainOn", { name, note })
-          : t("countryExplainOff", { name, note });
+        area.textContent = comparing ? t("countryExplainOn", { name, note }) : t("countryExplainOff", { name, note });
       } else {
         area.textContent = t("countryExplainSame", { name });
       }
 
-      const rows: MeasureRow[] = [{
-        kind: "true",
-        label: t("trueArea"),
-        value: formatAreaKm2(stats.trueKm2),
-        fill: colorFor(feature.properties.name)
-      }];
+      const rows: MeasureRow[] = [
+        {
+          kind: "true",
+          label: t("trueArea"),
+          value: formatAreaKm2(stats.trueKm2),
+          fill: colorFor(feature.properties.name),
+        },
+      ];
       const measure = inflationMeasure(stats.ratio);
       if (measure && stats.ratio) {
         rows.push({
           kind: "mercator",
           label: t("looksMercator"),
-          value: formatAreaKm2(stats.trueKm2 * stats.ratio, { approx: true })
+          value: formatAreaKm2(stats.trueKm2 * stats.ratio, { approx: true }),
         });
         rows.push({
           kind: "ratio",
           label: measure.label,
-          value: measure.value
+          value: measure.value,
         });
       }
       renderMeasures(rows);
@@ -2128,7 +2245,9 @@
       info.classList.add("is-city");
       info.classList.remove("is-country");
       requireElement("info-title").textContent = place.name;
-      requireElement("info-meta").textContent = [kind, place.country, formatPop(place.pop)].filter((part): part is string => Boolean(part)).join(" · ");
+      requireElement("info-meta").textContent = [kind, place.country, formatPop(place.pop)]
+        .filter((part): part is string => Boolean(part))
+        .join(" · ");
       renderMeasures([]);
       requireElement("info-area").textContent = "";
       syncOverlayLegendFocus();
@@ -2171,7 +2290,10 @@
       syncSettingsChrome();
       syncProjectionUI();
       const resolved = view.country
-        ? matchPlaceName(countries.features.map((d) => d.properties.name), view.country)
+        ? matchPlaceName(
+            countries.features.map((d) => d.properties.name),
+            view.country,
+          )
         : null;
       const feature = resolved ? featureByName(resolved) : null;
       applyingUrl = true;
@@ -2205,14 +2327,20 @@
       const scale = Math.max(1.05, Math.min(16, 0.78 / Math.max(dx / width, dy / height)));
       d3.select(stage).call(
         zoom.transform,
-        d3.zoomIdentity.translate(width / 2, height / 2).scale(scale).translate(-origin[0], -origin[1])
+        d3.zoomIdentity
+          .translate(width / 2, height / 2)
+          .scale(scale)
+          .translate(-origin[0], -origin[1]),
       );
     }
 
     function zoomToPoint(x: number, y: number, scale: number) {
       d3.select(stage).call(
         zoom.transform,
-        d3.zoomIdentity.translate(width / 2, height / 2).scale(scale).translate(-x, -y)
+        d3.zoomIdentity
+          .translate(width / 2, height / 2)
+          .scale(scale)
+          .translate(-x, -y),
       );
     }
 
@@ -2245,7 +2373,7 @@
       return {
         name: command.label(copy),
         meta: [command.group?.(copy), command.on?.() ? copy.commandOn : ""].filter(Boolean).join(" · "),
-        run: () => runCommand(command)
+        run: () => runCommand(command),
       };
     }
 
@@ -2256,7 +2384,7 @@
         run: () => {
           leaveSearch(feature.properties.name);
           selectCountry(feature, true);
-        }
+        },
       };
     }
 
@@ -2270,7 +2398,7 @@
           if (!xy) return;
           showPlace(place, true);
           zoomToPoint(xy[0], xy[1], 8);
-        }
+        },
       };
     }
 
@@ -2287,13 +2415,17 @@
       const striking = countries.features
         .flatMap((feature) => {
           const size = sizeIndex.get(feature.properties.name);
-          return size?.ratio && size.trueKm2 > 1e6 && feature.properties.name !== "Antarctica" ? [{ feature, ratio: size.ratio }] : [];
+          return size?.ratio && size.trueKm2 > 1e6 && feature.properties.name !== "Antarctica"
+            ? [{ feature, ratio: size.ratio }]
+            : [];
         })
         .sort((a, b) => b.ratio - a.ratio)
         .slice(0, 3);
       const first = ["[data-proposal", "#mercator-toggle", '[data-layer="cities"]'];
-      const actions = atlasCommands().filter(({ control, on }) =>
-        first.some((start) => control.startsWith(start)) && !(control.startsWith("[data-proposal") && on?.()));
+      const actions = atlasCommands().filter(
+        ({ control, on }) =>
+          first.some((start) => control.startsWith(start)) && !(control.startsWith("[data-proposal") && on?.()),
+      );
       return [
         ...striking.map(({ feature }) => countryRow(feature)),
         ...actions.map(commandRow),
@@ -2304,8 +2436,8 @@
             searchInput.value = "/";
             focusSearchQuietly();
             search("/");
-          }
-        }
+          },
+        },
       ];
     }
 
@@ -2318,17 +2450,29 @@
       if (q.startsWith("/")) {
         const typed = query.trim().slice(1).trim();
         showResults(
-          atlasCommands().filter((command) => matchesCommand(command, typed)).map(commandRow),
-          t("commandEmpty", { query: typed })
+          atlasCommands()
+            .filter((command) => matchesCommand(command, typed))
+            .map(commandRow),
+          t("commandEmpty", { query: typed }),
         );
         return;
       }
-      const actions = q.length < 2
-        ? []
-        : atlasCommands().filter((command) => matchesCommand(command, q)).slice(0, 3).map(commandRow);
+      const actions =
+        q.length < 2
+          ? []
+          : atlasCommands()
+              .filter((command) => matchesCommand(command, q))
+              .slice(0, 3)
+              .map(commandRow);
       const places = [
-        ...countries.features.filter((d) => foldText(d.properties.name).includes(q)).slice(0, 6).map(countryRow),
-        ...placeList.filter((d) => foldText(d.name).includes(q)).slice(0, 6).map(cityRow)
+        ...countries.features
+          .filter((d) => foldText(d.properties.name).includes(q))
+          .slice(0, 6)
+          .map(countryRow),
+        ...placeList
+          .filter((d) => foldText(d.name).includes(q))
+          .slice(0, 6)
+          .map(cityRow),
       ].slice(0, 8 - actions.length);
       showResults([...places, ...actions], t("searchEmpty", { query: query.trim() }));
     }
@@ -2510,12 +2654,12 @@
       stage.setAttribute(
         "aria-label",
         overlay
-          ? (state.compareMode === "always"
+          ? state.compareMode === "always"
             ? t("stageAriaAlways")
             : inspectOnTap()
               ? t("stageAriaTap")
-              : t("stageAriaHover"))
-          : t("stageAriaPlain")
+              : t("stageAriaHover")
+          : t("stageAriaPlain"),
       );
     }
 
@@ -2588,7 +2732,15 @@
     const pairFingers = new Map<number, [number, number]>();
     let turnMoved = false;
     let turnFrame = 0;
-    let turnPointer: { id: number; x: number; y: number; lon: number; degreesPerPx: number; view: ZoomTransform; dy: number } | null = null;
+    let turnPointer: {
+      id: number;
+      x: number;
+      y: number;
+      lon: number;
+      degreesPerPx: number;
+      view: ZoomTransform;
+      dy: number;
+    } | null = null;
 
     /** How far to turn per pixel so that land stays under the pointer, at the latitude where the drag starts. */
     function degreesPerPixel(event: PointerEvent) {
@@ -2621,7 +2773,7 @@
         lon: state.turnLon,
         degreesPerPx: degreesPerPixel(event),
         view: currentTransform,
-        dy: 0
+        dy: 0,
       };
       stage.setPointerCapture(event.pointerId);
     });
@@ -2656,7 +2808,8 @@
     let pairPicture: { canvas: HTMLCanvasElement; views: ZoomTransform[] } | null = null;
     let pairFrame = 0;
     let pairWheelTimer = 0;
-    let pairGrab: { side: number; point: [number, number]; spread: number; k: number; from: [number, number] } | null = null;
+    let pairGrab: { side: number; point: [number, number]; spread: number; k: number; from: [number, number] } | null =
+      null;
 
     function startPairMove() {
       if (pairPicture) return;
@@ -2730,7 +2883,7 @@
         point: pairPoint(side, from),
         spread: b ? Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])) : 0,
         k: currentTransform.k,
-        from
+        from,
       };
     }
 
@@ -2757,7 +2910,7 @@
       const at: [number, number] = b ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : a;
       if (!b && !pairPicture && Math.hypot(at[0] - pairGrab.from[0], at[1] - pairGrab.from[1]) <= 4) return;
       startPairMove();
-      const k = b ? pairGrab.k * Math.hypot(a[0] - b[0], a[1] - b[1]) / pairGrab.spread : pairGrab.k;
+      const k = b ? (pairGrab.k * Math.hypot(a[0] - b[0], a[1] - b[1])) / pairGrab.spread : pairGrab.k;
       movePair(pairGrab.side, pairGrab.point, at, Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], k)));
       requestPairMove();
     });
@@ -2769,21 +2922,25 @@
     stage.addEventListener("pointerup", releasePair);
     stage.addEventListener("pointercancel", releasePair);
 
-    stage.addEventListener("wheel", (event) => {
-      if (state.proposal !== "pair") return;
-      event.preventDefault();
-      if (pairFingers.size) return;
-      const at = d3.pointer(event, stage);
-      const under = pairSideAt(...at);
-      if (!under) return;
-      const k = currentTransform.k * 2 ** wheelDoublings(event);
-      const side = pairHalves.indexOf(under.half);
-      startPairMove();
-      movePair(side, pairPoint(side, at), at, Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], k)));
-      requestPairMove();
-      clearTimeout(pairWheelTimer);
-      pairWheelTimer = window.setTimeout(endPairMove, 150);
-    }, { passive: false });
+    stage.addEventListener(
+      "wheel",
+      (event) => {
+        if (state.proposal !== "pair") return;
+        event.preventDefault();
+        if (pairFingers.size) return;
+        const at = d3.pointer(event, stage);
+        const under = pairSideAt(...at);
+        if (!under) return;
+        const k = currentTransform.k * 2 ** wheelDoublings(event);
+        const side = pairHalves.indexOf(under.half);
+        startPairMove();
+        movePair(side, pairPoint(side, at), at, Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], k)));
+        requestPairMove();
+        clearTimeout(pairWheelTimer);
+        pairWheelTimer = window.setTimeout(endPairMove, 150);
+      },
+      { passive: false },
+    );
 
     document.querySelectorAll<HTMLElement>("[data-center]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -2861,7 +3018,7 @@
       if (bootUrl.country) {
         const resolved = matchPlaceName(
           countries.features.map((d) => d.properties.name),
-          bootUrl.country
+          bootUrl.country,
         );
         const feature = resolved ? featureByName(resolved) : null;
         if (feature) selectCountry(feature);
@@ -2885,7 +3042,7 @@
       try {
         const [lakesGeo, riversGeo] = await Promise.all([
           fetchJson<LakeCollection>("data/lakes-50m.geojson"),
-          fetchJson<RiverCollection>("data/rivers-50m.geojson")
+          fetchJson<RiverCollection>("data/rivers-50m.geojson"),
         ]);
         if (!lakesGeo || !riversGeo) {
           waterRequested = false;
@@ -2910,29 +3067,33 @@
     }
 
     ensureWater();
-    void countriesPromise.then(async (full) => {
-      if (!full?.objects.countries) return;
-      const detailed = topojson.feature(full, full.objects.countries) as CountryCollection;
-      sizeIndex = await measureSizes(detailed.features);
-      countries = detailed;
-      shapeSets.clear();
-      refreshShapes();
-      requestPaint();
-      if (!state.selected) return;
-      const selected = featureByName(state.selected);
-      if (selected) updateCountryInfo(selected);
-    }).catch(() => {
-      // Preview land is already on screen.
-    });
-    void placesPromise.then((loaded) => {
-      if (!isPlaceList(loaded)) return;
-      placeList = loaded;
-      citySource = placeList.filter((place) => place.capital || place.rank <= 3 || place.pop >= 1e6);
-      for (const set of [shapes, ...shapeSets.values()]) set.places = undefined;
-      requestPaint({ map: false });
-    }).catch(() => {
-      // Countries already painted; city dots and city search stay empty.
-    });
+    void countriesPromise
+      .then(async (full) => {
+        if (!full?.objects.countries) return;
+        const detailed = topojson.feature(full, full.objects.countries) as CountryCollection;
+        sizeIndex = await measureSizes(detailed.features);
+        countries = detailed;
+        shapeSets.clear();
+        refreshShapes();
+        requestPaint();
+        if (!state.selected) return;
+        const selected = featureByName(state.selected);
+        if (selected) updateCountryInfo(selected);
+      })
+      .catch(() => {
+        // Preview land is already on screen.
+      });
+    void placesPromise
+      .then((loaded) => {
+        if (!isPlaceList(loaded)) return;
+        placeList = loaded;
+        citySource = placeList.filter((place) => place.capital || place.rank <= 3 || place.pop >= 1e6);
+        for (const set of [shapes, ...shapeSets.values()]) set.places = undefined;
+        requestPaint({ map: false });
+      })
+      .catch(() => {
+        // Countries already painted; city dots and city search stay empty.
+      });
     atlasLoading = false;
   }
 
@@ -3008,7 +3169,7 @@
       document.getElementById("about-open"),
       document.getElementById("lang-toggle"),
       document.querySelector("main"),
-      document.getElementById("about")
+      document.getElementById("about"),
     ];
   }
 
@@ -3161,7 +3322,11 @@
     if (!(target instanceof Node)) return;
     const searchPanel = document.querySelector(".search-panel");
     const searchToggle = document.getElementById("search-toggle");
-    if (searchPanel && !searchPanel.contains(target) && !(searchToggle instanceof Node && searchToggle.contains(target))) {
+    if (
+      searchPanel &&
+      !searchPanel.contains(target) &&
+      !(searchToggle instanceof Node && searchToggle.contains(target))
+    ) {
       hideSearchChrome();
       closeSearch();
     }
@@ -3243,8 +3408,11 @@
   window.addEventListener("keydown", (event) => {
     const sheet = document.querySelector<HTMLElement>(".sheet.is-open");
     if (sheet && event.key === "Tab") {
-      const items = [...sheet.querySelectorAll<HTMLElement>("button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])")]
-        .filter((node) => !node.hasAttribute("disabled") && node.getClientRects().length > 0);
+      const items = [
+        ...sheet.querySelectorAll<HTMLElement>(
+          "button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])",
+        ),
+      ].filter((node) => !node.hasAttribute("disabled") && node.getClientRects().length > 0);
       if (items.length) {
         const first = items[0];
         const last = items[items.length - 1];
@@ -3275,10 +3443,11 @@
     if (event.target instanceof HTMLElement && event.target.matches("input, textarea")) return;
     const zoomRoot = document.getElementById("atlas-zoom");
     if (!zoomRoot) return;
-    const mapKeysBlocked = about.open
-      || Boolean(document.querySelector(".sheet.is-open"))
-      || Boolean(document.getElementById("search-panel")?.classList.contains("is-open"))
-      || Boolean(document.getElementById("search-results") && !document.getElementById("search-results")?.hidden);
+    const mapKeysBlocked =
+      about.open ||
+      Boolean(document.querySelector(".sheet.is-open")) ||
+      Boolean(document.getElementById("search-panel")?.classList.contains("is-open")) ||
+      Boolean(document.getElementById("search-results") && !document.getElementById("search-results")?.hidden);
     if (plainKey && !mapKeysBlocked) {
       if (event.key === "+" || event.key === "=") zoomRoot.querySelector<HTMLElement>("[data-zoom=in]")?.click();
       if (event.key === "-" || event.key === "_") zoomRoot.querySelector<HTMLElement>("[data-zoom=out]")?.click();

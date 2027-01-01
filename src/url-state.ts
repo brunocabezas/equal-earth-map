@@ -1,16 +1,9 @@
-const ATLAS_LAYER_ORDER: LayerName[] = [
-  "countries",
-  "lakes",
-  "rivers",
-  "cities",
-  "labels",
-  "graticule"
-];
+const ATLAS_LAYER_ORDER: LayerName[] = ["countries", "lakes", "rivers", "cities", "labels", "graticule"];
 
 const ATLAS_CENTER_LON: Record<AtlasCenterName, number> = {
   africa: 0,
   americas: -90,
-  pacific: 150
+  pacific: 150,
 };
 
 function defaultAtlasLayers(): LayerFlags {
@@ -20,7 +13,7 @@ function defaultAtlasLayers(): LayerFlags {
     rivers: false,
     cities: false,
     labels: false,
-    graticule: false
+    graticule: false,
   };
 }
 
@@ -58,8 +51,7 @@ function slugifyPlaceName(name: string): string {
 }
 
 function atlasCenterName(lon: number): AtlasCenterName | null {
-  const entry = (Object.entries(ATLAS_CENTER_LON) as [AtlasCenterName, number][])
-    .find(([, value]) => value === lon);
+  const entry = (Object.entries(ATLAS_CENTER_LON) as [AtlasCenterName, number][]).find(([, value]) => value === lon);
   return entry ? entry[0] : null;
 }
 
@@ -110,11 +102,13 @@ function parseAtlasUrl(search: string): AtlasUrlView {
     center: centerLon,
     layers,
     about: atlasAboutOpen(params),
-    lang: lang && isAtlasLocale(lang) ? lang : null
+    lang: lang && isAtlasLocale(lang) ? lang : null,
   };
 }
 
-function formatAtlasSearch(state: Pick<AtlasState, "selected" | "compareMode" | "proposal" | "center" | "layers" | "about" | "lang">): string {
+function formatAtlasSearch(
+  state: Pick<AtlasState, "selected" | "compareMode" | "proposal" | "center" | "layers" | "about" | "lang">,
+): string {
   const params = new URLSearchParams();
   if (state.lang && state.lang !== defaultAtlasLocale()) params.set("lang", state.lang);
   if (state.selected) params.set("country", slugifyPlaceName(state.selected));

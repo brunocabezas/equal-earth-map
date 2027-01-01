@@ -14,7 +14,9 @@
   if (!id && typeof navigator !== "undefined") {
     const tags = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
     for (const raw of tags) {
-      const tag = String(raw || "").toLowerCase().replace(/_/g, "-");
+      const tag = String(raw || "")
+        .toLowerCase()
+        .replace(/_/g, "-");
       if (tag.indexOf("zh") === 0) {
         id = "zh";
         break;

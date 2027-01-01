@@ -12,8 +12,8 @@ export default defineConfig(
     rules: {
       eqeqeq: ["error", "always", { null: "ignore" }],
       "prefer-const": "error",
-      "no-var": "error"
-    }
+      "no-var": "error",
+    },
   },
   {
     // tsc emits these as classic scripts that share one global scope, so a
@@ -22,7 +22,7 @@ export default defineConfig(
     languageOptions: { sourceType: "script" },
     rules: {
       "no-unused-vars": "off",
-      "@typescript-eslint/no-unused-vars": "off"
-    }
-  }
+      "@typescript-eslint/no-unused-vars": "off",
+    },
+  },
 );

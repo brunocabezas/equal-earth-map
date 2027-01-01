@@ -13,7 +13,7 @@ const LIMITS = {
   // App, i18n, D3, and TopoJSON sit over the 60 KB JS budget; see AGENTS.md.
   js: 90 * KB,
   fonts: 85 * KB,
-  data: 330 * KB
+  data: 330 * KB,
 };
 
 const HTML = ["index.html", "404.html"];
@@ -27,7 +27,7 @@ const JS = [
   "dist/app.js",
   "vendor/d3.min.js",
   "vendor/topojson.min.js",
-  "version.js"
+  "version.js",
 ];
 const FONTS = ["fonts/source-sans-3-latin.woff2", "fonts/source-serif-4-latin.woff2"];
 const DATA = ["data/countries-preview.json", "data/countries-50m.json", "data/places.json"];
@@ -54,7 +54,7 @@ check("Latin fonts, first view", fonts, LIMITS.fonts);
 check("First-view data", data, LIMITS.data);
 
 console.log(
-  `HTML ${kb(size("index.html"))} · CSS ${kb(css)} · JavaScript ${kb(js)} · fonts ${kb(fonts)} · data ${kb(data)}`
+  `HTML ${kb(size("index.html"))} · CSS ${kb(css)} · JavaScript ${kb(js)} · fonts ${kb(fonts)} · data ${kb(data)}`,
 );
 if (problems.length) {
   for (const p of problems) console.error(`  ✗ ${p}`);

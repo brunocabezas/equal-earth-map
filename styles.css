@@ -1357,7 +1357,9 @@ body.search-open .map-chrome.right {
   --card-top: 12px;
   --title-line: 1.25rem;
   --title-rise: 1px;
-  padding: var(--card-top) 10px 12px;
+  /* Never less than the room between the cross and the edge of its button, so the button stays inside. */
+  --card-side: max(16px, (var(--close-size) - 10px) / 2);
+  padding: var(--card-top) var(--card-side) 12px;
   border-radius: var(--radius-lg);
   z-index: 4;
 }
@@ -1369,7 +1371,6 @@ body.search-open .map-chrome.right {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-color: rgba(5, 74, 82, 0.35) transparent;
-  padding-inline-end: 36px;
 }
 
 /* In Pair, the full card would hide a small Mercator half and the map names, so it keeps the name and the difference. */
@@ -1380,7 +1381,6 @@ body.search-open .map-chrome.right {
 
 #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
   max-width: min(268px, calc(100% - 6.75rem));
-  padding-inline-end: 56px;
 }
 
 .info-panel.is-city #info-meta {
@@ -1391,15 +1391,18 @@ body.search-open .map-chrome.right {
 .info-close {
   display: grid;
   position: absolute;
-  /* Level with the first line of the title. The card gives its top padding, that line's height,
+  /* Level with the first line of the title. The card gives its paddings, that line's height,
      and how far above its middle the letters sit. */
   top: calc(var(--card-top) + (var(--title-line) - var(--close-size)) / 2 - var(--title-rise));
-  inset-inline-end: 4px;
+  /* The cross, 10px wide in its button, ends where the text below it ends. */
+  inset-inline-end: calc(var(--card-side) - (var(--close-size) - 10px) / 2);
   width: var(--close-size);
   height: var(--close-size);
   place-items: center;
   border: 0;
   border-radius: 999px;
+  /* The focus ring goes around the cross. Around the whole button, it would run over the text below. */
+  outline-offset: calc((28px - var(--close-size)) / 2);
   background: transparent;
   color: var(--ink-soft);
 }
@@ -1526,7 +1529,8 @@ body.search-open .map-chrome.right {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
-  padding-inline-end: 32px;
+  /* Only the title makes room for the close button. */
+  padding-inline-end: calc((var(--close-size) + 10px) / 2 + 4px);
   font-family: var(--serif);
   font-size: 1.05rem;
   font-weight: 600;
@@ -1752,7 +1756,8 @@ body:has(#about[open]) .map-chrome {
   --card-top: 24px;
   --title-line: 1.75rem;
   --title-rise: 0px;
-  padding: var(--card-top) 24px 20px;
+  --card-side: 24px;
+  padding: var(--card-top) var(--card-side) 20px;
   border-radius: 16px;
   background: var(--panel);
 }
@@ -1874,11 +1879,6 @@ body:has(#about[open]) .map-chrome {
   color: inherit;
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.92em;
-}
-
-/* The cross, 10px wide in its button, ends where the text ends. */
-#about-close {
-  inset-inline-end: calc(24px - (var(--close-size) - 10px) / 2);
 }
 
 .page-missing {
@@ -2179,7 +2179,6 @@ body:has(#about[open]) .map-chrome {
     max-width: none;
     --title-line: 1.625rem;
     --title-rise: 0px;
-    padding: var(--card-top) 14px var(--space-3);
   }
 
   .info-panel {
@@ -2196,10 +2195,6 @@ body:has(#about[open]) .map-chrome {
   }
 
   .info-panel.is-country #info-meta { display: block; }
-
-  .info-close {
-    inset-inline-end: 6px;
-  }
 
   .overlay-legend {
     width: max-content;
@@ -2288,7 +2283,6 @@ body:has(#about[open]) .map-chrome {
   #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
     width: auto;
     max-width: none;
-    padding-inline-end: 36px;
   }
 
   #atlas-stage.is-pair ~ .map-chrome.left #info-measures > div:not(:last-child) {

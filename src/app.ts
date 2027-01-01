@@ -205,6 +205,16 @@
     return window.matchMedia("(max-width: 720px)").matches;
   }
 
+  /** On phones the comparison control shares one card with the legend, clear of the place card. */
+  function dockCompareControls() {
+    const home = requireElement(isCompactView() ? "legend-home" : "place-home");
+    const controls = [requireElement("overlay-panel"), requireElement("morph-panel")];
+    if (controls[0].parentElement === home) return;
+    if (home.id === "legend-home") home.append(...controls);
+    else home.prepend(...controls);
+  }
+  dockCompareControls();
+
   function inspectOnTap() {
     return isCompactView() || window.matchMedia("(hover: none)").matches;
   }
@@ -1263,6 +1273,10 @@
       const equalEarthArea: [[number, number], [number, number]] = stacked
         ? [[12, split + gap + 16], [width - 12, height - 12]]
         : [[split + gap, top + 16], [width - 12, height - 12]];
+      // Names sit away from the corner where the place card opens.
+      const rtl = document.documentElement.dir === "rtl";
+      const outerEdge = rtl ? 16 : width - 16;
+      const outerAlign = rtl ? "left" : "right";
       const middle = ([[x0, y0], [x1, y1]]: [[number, number], [number, number]]): [number, number] =>
         [(x0 + x1) / 2, (y0 + y1) / 2];
       return [
@@ -1272,7 +1286,8 @@
           middle: middle(mercatorArea),
           frame: stacked ? [0, 0, width, split] : [0, 0, split, height],
           label: "morphMercator",
-          labelAt: [16, top + 12]
+          labelAt: [stacked ? outerEdge : split - 16, top + 12],
+          labelAlign: stacked ? outerAlign : "right"
         },
         {
           // The same Equal Earth shapes as the full map, drawn smaller.
@@ -1281,7 +1296,8 @@
           middle: middle(equalEarthArea),
           frame: stacked ? [0, split, width, height - split] : [split, 0, width - split, height],
           label: "morphEqualEarth",
-          labelAt: stacked ? [16, split + 12] : [split + 16, top + 12]
+          labelAt: stacked ? [outerEdge, split + 16] : [split + 16, top + 12],
+          labelAlign: stacked ? outerAlign : "left"
         }
       ];
     }
@@ -1374,6 +1390,7 @@
       mapCtx.lineJoin = "round";
       for (const half of pairHalves) {
         const label = atlasMessages()[half.label];
+        mapCtx.textAlign = half.labelAlign;
         if (!worldView()) mapCtx.strokeText(label, ...half.labelAt);
         mapCtx.fillText(label, ...half.labelAt);
       }
@@ -1787,9 +1804,12 @@
       if (!legend || !home) return;
       const overlay = overlayMode();
       const placeOpen = !info.hidden;
-      const foldIntoCard = placeOpen && overlay;
+      const foldIntoCard = placeOpen && overlay && !isCompactView();
       const target = foldIntoCard ? info : home;
-      if (legend.parentElement !== target) target.append(legend);
+      if (legend.parentElement !== target) {
+        if (target === home) home.prepend(legend);
+        else target.append(legend);
+      }
       legend.hidden = foldIntoCard ? false : !overlay;
     }
 
@@ -2205,6 +2225,7 @@
     });
 
     function syncProjectionUI() {
+      dockCompareControls();
       const overlay = overlayMode();
       const legendCompare = document.getElementById("legend-compare");
       if (legendCompare) legendCompare.hidden = !overlay;
@@ -2419,6 +2440,10 @@
     syncProjectionUI();
     onAtlasLocaleChange(() => {
       syncProjectionUI();
+      if (state.proposal === "pair") {
+        refreshShapes();
+        requestPaint();
+      }
       const feature = selectedFeature();
       if (feature) updateCountryInfo(feature);
       else if (lastCity && !info.hidden) showPlace(lastCity);

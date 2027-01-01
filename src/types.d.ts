@@ -261,6 +261,7 @@ interface CountryCacheItem {
   name: string;
   color: string;
   path2d: Path2D;
+  light: Path2D;
   centroid: [number, number];
   bounds: [[number, number], [number, number]];
   apparent: number;
@@ -279,6 +280,58 @@ interface OverlayGhost {
 interface RiverPath {
   rank: number;
   path2d: Path2D;
+}
+
+interface PlacePoint {
+  place: Place;
+  xy: [number, number];
+}
+
+interface ShapeTrace {
+  path2d: Path2D;
+  light: Path2D;
+  bounds: [[number, number], [number, number]];
+  centroid: [number, number];
+}
+
+type ShapeKind = "globe" | "mercator";
+
+/** Everything drawn for one projection. Layers that start off are filled in when first shown. */
+interface ShapeSet {
+  projection: GeoProjection;
+  draft: boolean;
+  outline: Path2D | null;
+  outlined: boolean;
+  items: CountryCacheItem[];
+  byName: Map<string, CountryCacheItem>;
+  ghosts: OverlayGhost[];
+  graticule?: Path2D | null;
+  lakes?: Path2D | null;
+  rivers?: RiverPath[];
+  places?: PlacePoint[];
+}
+
+interface PairHalf {
+  shapes: ShapeSet;
+  view: ZoomTransform;
+  contains: (x: number, y: number) => boolean;
+  label: "morphMercator" | "morphEqualEarth";
+  labelAt: [number, number];
+}
+
+interface GhostLayer {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  look: string;
+  shapes: ShapeSet | null;
+  view: ZoomTransform | null;
+}
+
+interface DeviceBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 
 type AnalyticsEvents = {

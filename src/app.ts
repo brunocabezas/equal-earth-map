@@ -38,10 +38,6 @@
     return value === "in" || value === "out" || value === "home";
   }
 
-  function hasPath<T extends { path2d: Path2D | null }>(item: T): item is T & { path2d: Path2D } {
-    return item.path2d !== null;
-  }
-
   function isPlaceList(value: unknown): value is Place[] {
     return Array.isArray(value);
   }
@@ -558,6 +554,8 @@
     setStatus("");
 
     let countries = topojson.feature(countriesTopo, countriesTopo.objects.countries) as CountryCollection;
+    // The light preview map stands in for the full one while a drag redraws every frame.
+    const draftCountries = countries;
     let lakes: LakeFeature[] = [];
     let rivers: RiverFeature[] = [];
     let placeList: Place[] = [];
@@ -568,14 +566,8 @@
     let height = 0;
     let dpr = 1;
     let projection: GeoProjection;
-    let path: GeoPath;
-    let mercProjection: GeoProjection | null = null;
-    let mercPath: GeoPath | null = null;
-    let mercCache: CountryCacheItem[] = [];
-    let mercSpherePath: Path2D | null = null;
-    let pairStacked = false;
-    let pairSplit = 0;
-    let pairTop = 12;
+    let shapes: ShapeSet;
+    let pairHalves: PairHalf[] = [];
     let baked: ZoomTransform = d3.zoomIdentity;
     let currentTransform: ZoomTransform = d3.zoomIdentity;
 
@@ -589,17 +581,10 @@
 
     function turnBy(deltaLon: number, draft = false) {
       state.turnLon += deltaLon;
-      projection = makeActiveProjection(width, height);
-      rebuildPaths({ draft });
-      bake(currentTransform);
-      drawOverlay();
+      refreshShapes({ draft });
+      requestPaint();
     }
     let hoverName: string | null = null;
-    let countryCache: CountryCacheItem[] = [];
-    const countryByName = new Map<string, CountryCacheItem>();
-    let overlayGhosts: CountryCacheItem[] = [];
-    let overlayHoverGhosts: OverlayGhost[] = [];
-    let clipToSphere = false;
     let overlayFrame = 0;
     let pendingPointer: { vx: number; vy: number; sx: number; sy: number } | null = null;
     let hideGhosts: OverlayGhost[] = [];
@@ -607,29 +592,62 @@
     let hideMask: Uint8ClampedArray | null = null;
     let hideMaskW = 0;
     let hideMaskH = 0;
-    let lakePath: Path2D | null;
-    let riverPaths: RiverPath[] = [];
-    let spherePath: Path2D | null;
-    let graticulePath: Path2D | null;
     let interacting = false;
-    const sizeIndex = new Map<string, SizeStats>();
-    function fillSizeIndex() {
-      sizeIndex.clear();
+    let paintFrame = 0;
+    let mapDirty = false;
+
+    // Any number of changes in one task cost one repaint, in the next frame.
+    function requestPaint({ map = true }: { map?: boolean } = {}) {
+      mapDirty ||= map;
+      if (!paintFrame) paintFrame = requestAnimationFrame(paint);
+    }
+
+    function paint() {
+      cancelAnimationFrame(paintFrame);
+      paintFrame = 0;
+      if (mapDirty) {
+        mapDirty = false;
+        bake(currentTransform);
+      }
+      drawOverlay();
+    }
+
+    let sizeIndex = new Map<string, SizeStats>();
+
+    function sizeMeasurer() {
       const pair = makeMeasurePair();
       const eePath = d3.geoPath(pair.ee);
       const mercPath = d3.geoPath(pair.merc);
-      for (const feature of countries.features) {
-        const trueKm2 = km2(feature);
+      return (feature: CountryFeature): SizeStats => {
         const eeArea = Math.abs(eePath.area(feature));
         const mercArea = Math.abs(mercPath.area(feature));
         const ratio = eeArea > 1 ? mercArea / eeArea : null;
-        sizeIndex.set(feature.properties.name, {
-          trueKm2,
+        return {
+          trueKm2: km2(feature),
           ratio: Number.isFinite(ratio) && ratio !== null && ratio > 0 ? ratio : null
-        });
-      }
+        };
+      };
     }
-    fillSizeIndex();
+
+    /** Measures the full-detail countries a few at a time, so taps and drags get through meanwhile. */
+    async function measureSizes(features: CountryFeature[]) {
+      const sizes = new Map<string, SizeStats>();
+      const measure = sizeMeasurer();
+      let sliceStart = performance.now();
+      for (const feature of features) {
+        if (performance.now() - sliceStart > 12) {
+          await new Promise((resume) => setTimeout(resume));
+          sliceStart = performance.now();
+        }
+        sizes.set(feature.properties.name, measure(feature));
+      }
+      return sizes;
+    }
+
+    {
+      const measure = sizeMeasurer();
+      for (const feature of countries.features) sizeIndex.set(feature.properties.name, measure(feature));
+    }
 
     const zoom = d3.zoom<HTMLElement, unknown>()
       .scaleExtent([0.8, 28])
@@ -648,7 +666,7 @@
         if (!event.sourceEvent) return;
         interacting = true;
         stage.classList.add("is-zooming");
-        drawOverlay();
+        requestPaint({ map: false });
       })
       .on("zoom", (event) => {
         currentTransform = event.transform;
@@ -657,9 +675,8 @@
       .on("end", (event) => {
         currentTransform = event.transform;
         interacting = false;
-        bake(event.transform);
         stage.classList.remove("is-zooming");
-        drawOverlay();
+        requestPaint();
         syncMapCenterStatus();
         syncProposalChrome();
       });
@@ -731,68 +748,185 @@
       overCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function asPath2D(generator: GeoPath, object: D3GeoObject) {
-      const d = generator(object);
-      return d ? new Path2D(d) : null;
-    }
-
     function validPoint(xy: [number, number] | null | undefined): xy is [number, number] {
       return Array.isArray(xy) && Number.isFinite(xy[0]) && Number.isFinite(xy[1]);
     }
 
-    function rebuildPaths({ draft = false }: { draft?: boolean } = {}) {
-      if (typeof projection.precision === "function") projection.precision(draft ? 2.4 : 0.7);
-      path = d3.geoPath(projection);
-      const mercatorOutline = state.proposal === "morph"
-        ? state.morphT >= 0.999
-        : baseProjectionName() === "mercator";
-      clipToSphere = !mercatorOutline;
-      spherePath = asPath2D(path, mercatorOutline ? mercatorWorld() : { type: "Sphere" });
-      graticulePath = draft ? graticulePath : asPath2D(path, graticule);
-      const overlayOn = overlayMode();
-      const previous = countryByName;
-      countryCache = countries.features.flatMap((feature) => {
-        const path2d = asPath2D(path, feature);
-        if (!path2d) return [];
-        const name = feature.properties.name;
-        const prior = previous.get(name);
-        let bounds: [[number, number], [number, number]] = prior?.bounds ?? [[0, 0], [0, 0]];
-        let center: [number, number] = prior?.centroid ?? [0, 0];
-        if (!draft) {
-          const centroid = path.centroid(feature);
-          bounds = path.bounds(feature);
-          center = validPoint(centroid)
-            ? centroid
-            : [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
+    const LIGHT_STEP_PX = 0.25;
+    const LIGHT_MAX_SCALE = 1.5;
+
+    /** At world view most points of an outline share a pixel, so a thinned copy looks the same and paints faster. */
+    function outlineAt(item: CountryCacheItem, scale: number) {
+      return scale <= LIGHT_MAX_SCALE ? item.light : item.path2d;
+    }
+
+    /**
+     * Returns a function that projects one shape and collects its path, bounds and
+     * centroid in the same pass. d3's `bounds()` and `centroid()` would each project it again.
+     */
+    function shapeTracer(target: GeoProjection) {
+      let path2d = new Path2D();
+      let light = new Path2D();
+      let lightX = 0, lightY = 0;
+      let empty = true;
+      let minX = 0, minY = 0, maxX = 0, maxY = 0;
+      let startX = 0, startY = 0, lastX = 0, lastY = 0;
+      let sumX = 0, sumY = 0, sumArea = 0;
+      const addPoint = (x: number, y: number) => {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        lastX = x;
+        lastY = y;
+      };
+      const addEdge = (x: number, y: number) => {
+        const cross = lastY * x - lastX * y;
+        sumX += cross * (lastX + x);
+        sumY += cross * (lastY + y);
+        sumArea += cross * 3;
+      };
+      const draw = d3.geoPath(target, {
+        beginPath() {},
+        moveTo(x, y) {
+          path2d.moveTo(x, y);
+          light.moveTo(x, y);
+          lightX = x;
+          lightY = y;
+          empty = false;
+          startX = x;
+          startY = y;
+          addPoint(x, y);
+        },
+        lineTo(x, y) {
+          path2d.lineTo(x, y);
+          if (Math.abs(x - lightX) + Math.abs(y - lightY) >= LIGHT_STEP_PX) {
+            light.lineTo(x, y);
+            lightX = x;
+            lightY = y;
+          }
+          addEdge(x, y);
+          addPoint(x, y);
+        },
+        closePath() {
+          path2d.closePath();
+          light.closePath();
+          addEdge(startX, startY);
+        },
+        arc(x, y, radius, from, to) {
+          path2d.arc(x, y, radius, from, to);
         }
-        return [{
-          feature,
-          name,
-          color: colorFor(name),
+      });
+      return (object: D3GeoObject): ShapeTrace | null => {
+        path2d = new Path2D();
+        light = new Path2D();
+        empty = true;
+        minX = minY = Infinity;
+        maxX = maxY = -Infinity;
+        sumX = sumY = sumArea = 0;
+        draw(object);
+        if (empty) return null;
+        return {
           path2d,
-          bounds,
-          centroid: center,
-          apparent: overlayOn ? scaleForName(name) : 0
-        }];
-      });
-      countryByName.clear();
-      for (const item of countryCache) countryByName.set(item.name, item);
-      if (!draft) rebuildCompareCaches();
-      overlayGhosts = countryCache.filter((item) => item.apparent > 0);
-      overlayGhosts.sort((a, b) => b.apparent - a.apparent);
-      overlayHoverGhosts = draft ? [] : overlayGhosts.flatMap((item) => {
-        if (mercatorFactor(item.name) < OVERLAY_HOVER_MIN_FACTOR) return [];
-        const ghost = ghostHideData(item);
-        return ghost ? [ghost] : [];
-      });
-      hideGhostsKey = "";
-      if (!draft) {
-        lakePath = asPath2D(path, { type: "FeatureCollection", features: lakes });
-        riverPaths = rivers.map((feature) => ({
-          rank: feature.properties.scalerank,
-          path2d: asPath2D(path, feature)
-        })).filter(hasPath);
+          light,
+          bounds: [[minX, minY], [maxX, maxY]],
+          centroid: sumArea
+            ? [sumX / sumArea, sumY / sumArea]
+            : [(minX + maxX) / 2, (minY + maxY) / 2]
+        };
+      };
+    }
+
+    const SHAPE_SETS_KEPT = 3;
+    const shapeSets = new Map<string, ShapeSet>();
+
+    function buildShapes(target: GeoProjection, kind: ShapeKind, draft: boolean): ShapeSet {
+      target.precision(draft ? 2.4 : 0.7);
+      const trace = shapeTracer(target);
+      const items: CountryCacheItem[] = [];
+      const byName = new Map<string, CountryCacheItem>();
+      for (const feature of (draft ? draftCountries : countries).features) {
+        const shape = trace(feature);
+        if (!shape) continue;
+        const name = feature.properties.name;
+        const item = { feature, name, color: colorFor(name), apparent: scaleForName(name), ...shape };
+        items.push(item);
+        byName.set(name, item);
       }
+      const ghosts = items
+        .flatMap((item) => ghostHideData(item) ?? [])
+        .sort((a, b) => b.scale - a.scale);
+      return {
+        projection: target,
+        draft,
+        outlined: kind === "globe",
+        outline: trace(kind === "globe" ? { type: "Sphere" } : mercatorWorld())?.path2d ?? null,
+        items,
+        byName,
+        ghosts
+      };
+    }
+
+    /** Projecting the countries is the expensive step, so a projection seen before is reused. */
+    function shapesFor(target: GeoProjection, kind: ShapeKind, draft = false): ShapeSet {
+      if (draft) return buildShapes(target, kind, true);
+      const key = [
+        kind,
+        state.proposal === "morph" ? state.morphT : 0,
+        ...target.rotate(),
+        target.scale().toFixed(4),
+        ...target.translate().map((n) => n.toFixed(3))
+      ].join(" ");
+      const set = shapeSets.get(key) ?? buildShapes(target, kind, false);
+      shapeSets.delete(key);
+      shapeSets.set(key, set);
+      for (const oldest of shapeSets.keys()) {
+        if (shapeSets.size <= SHAPE_SETS_KEPT) break;
+        shapeSets.delete(oldest);
+      }
+      return set;
+    }
+
+    function refreshShapes({ draft = false }: { draft?: boolean } = {}) {
+      projection = makeActiveProjection(width, height);
+      const kind = state.proposal === "morph" && state.morphT >= 0.999 ? "mercator" : "globe";
+      shapes = shapesFor(projection, kind, draft);
+      hideGhostsKey = "";
+      pairHalves = state.proposal === "pair" ? makePairHalves() : [];
+    }
+
+    // Grid, water and city positions are projected the first time a visible layer needs them.
+    function graticuleOf(set: ShapeSet) {
+      if (set.graticule === undefined) set.graticule = shapeTracer(set.projection)(graticule)?.path2d ?? null;
+      return set.graticule;
+    }
+
+    function lakesOf(set: ShapeSet) {
+      if (set.draft) return null;
+      if (set.lakes === undefined) {
+        set.lakes = shapeTracer(set.projection)({ type: "FeatureCollection", features: lakes })?.path2d ?? null;
+      }
+      return set.lakes;
+    }
+
+    function riversOf(set: ShapeSet) {
+      if (set.draft) return [];
+      if (!set.rivers) {
+        const trace = shapeTracer(set.projection);
+        set.rivers = rivers.flatMap((feature) => {
+          const shape = trace(feature);
+          return shape ? [{ rank: feature.properties.scalerank, path2d: shape.path2d }] : [];
+        });
+      }
+      return set.rivers;
+    }
+
+    function placesOf(set: ShapeSet) {
+      set.places ??= citySource.flatMap((place) => {
+        const xy = set.projection([place.lon, place.lat]);
+        return xy ? [{ place, xy }] : [];
+      });
+      return set.places;
     }
 
     function scaleForName(name: string) {
@@ -806,10 +940,6 @@
       const ratio = sizeIndex.get(name)?.ratio;
       if (ratio == null || ratio <= 0) return 1;
       return ratio >= 1 ? ratio : 1 / ratio;
-    }
-
-    function apparentScaleFor(name: string) {
-      return countryByName.get(name)?.apparent ?? 0;
     }
 
     function itemCentroid(item: CountryCacheItem) {
@@ -849,7 +979,7 @@
       for (const name of [state.selected, hoverName]) {
         if (!name || seen.has(name)) continue;
         seen.add(name);
-        const item = countryByName.get(name);
+        const item = shapes.byName.get(name);
         if (item) items.push(item);
       }
       return items;
@@ -857,8 +987,8 @@
 
     function activeGhosts() {
       if (!overlayMode() || !state.layers.countries) return [];
-      if (state.compareMode === "always") return apparentItemsToBake();
-      return overlayFocusItems().filter((item) => item.apparent > 0);
+      if (state.compareMode === "always") return shapes.ghosts;
+      return overlayFocusItems().flatMap((item) => ghostHideData(item) ?? []);
     }
 
     function rebuildHideMask(ghosts: OverlayGhost[]) {
@@ -893,12 +1023,7 @@
         : "";
       if (key === hideGhostsKey) return hideGhosts;
       hideGhostsKey = key;
-      hideGhosts = key
-        ? activeGhosts().flatMap((item) => {
-            const ghost = ghostHideData(item);
-            return ghost ? [ghost] : [];
-          })
-        : [];
+      hideGhosts = key ? activeGhosts() : [];
       if (hideGhosts.length > 2) rebuildHideMask(hideGhosts);
       else hideMask = null;
       return hideGhosts;
@@ -929,27 +1054,21 @@
       if (!state.layers.lakes && !state.layers.rivers) return;
       ctx.save();
       if (clipPath) ctx.clip(clipPath, "evenodd");
-      if (state.layers.lakes && lakePath) {
+      const lakePath = state.layers.lakes ? lakesOf(shapes) : null;
+      if (lakePath) {
         ctx.fillStyle = MAP.lake;
         ctx.fill(lakePath);
       }
       if (state.layers.rivers) {
         ctx.strokeStyle = MAP.river;
         ctx.lineCap = "round";
-        for (const river of riverPaths) {
+        for (const river of riversOf(shapes)) {
           if ((zoomK < 1.8 && river.rank > 3) || river.rank > 6) continue;
           ctx.lineWidth = (river.rank <= 2 ? 1.15 : 0.65) / zoomK;
           ctx.stroke(river.path2d);
         }
       }
       ctx.restore();
-    }
-
-    function apparentItemsToBake() {
-      if (!overlayMode() || !state.layers.countries) return [];
-      if (state.compareMode === "always") return overlayGhosts;
-      const selectedItem = state.selected ? countryByName.get(state.selected) : undefined;
-      return selectedItem && selectedItem.apparent > 0 ? [selectedItem] : [];
     }
 
     function withApparentTransform(
@@ -991,7 +1110,7 @@
       return withApparentTransform(ctx, item, (apparent) => {
         ctx.strokeStyle = muted ? MAP.mercMuteStroke : MAP.mercStroke;
         ctx.lineWidth = (muted ? 1.6 : 2.4) / (zoomK * apparent);
-        ctx.stroke(item.path2d);
+        ctx.stroke(outlineAt(item, zoomK * apparent));
       }) > 0;
     }
 
@@ -1060,9 +1179,10 @@
       ctx.save();
       applyMercHatch(ctx, muted, zoomK, apparent);
       if (apparent > 1) {
+        const outline = outlineAt(item, zoomK * apparent);
         const ring = new Path2D();
-        ring.addPath(item.path2d, matrix);
-        ring.addPath(item.path2d);
+        ring.addPath(outline, matrix);
+        ring.addPath(outline);
         ctx.fill(ring, "evenodd");
         ctx.restore();
         return true;
@@ -1074,106 +1194,79 @@
       }) > 0;
     }
 
-    function paintCountries(ctx: CanvasRenderingContext2D, zoomK: number) {
-      if (!state.layers.countries) return;
-      ctx.strokeStyle = MAP.countryStroke;
-      ctx.lineWidth = 0.6 / zoomK;
-      for (const item of countryCache) {
-        ctx.fillStyle = item.color;
-        ctx.fill(item.path2d);
-        ctx.stroke(item.path2d);
-      }
+    function makePairHalves(): PairHalf[] {
+      const stacked = width < 720;
+      const top = 12;
+      const gap = 10;
+      const split = stacked ? top + (height - top) / 2 : width / 2;
+      const mercator = makeFittedProjection("mercator", stacked
+        ? [[12, top + 16], [width - 12, split - gap]]
+        : [[12, top + 16], [split - gap, height - 12]]);
+      const equalEarth = makeFittedProjection("equalEarth", stacked
+        ? [[12, split + gap + 16], [width - 12, height - 12]]
+        : [[split + gap, top + 16], [width - 12, height - 12]]);
+      // The same Equal Earth shapes as the full map, drawn smaller.
+      const scale = equalEarth.scale() / projection.scale();
+      const from = projection.translate();
+      const to = equalEarth.translate();
+      return [
+        {
+          shapes: shapesFor(mercator, "mercator"),
+          view: d3.zoomIdentity,
+          contains: (x, y) => (stacked ? y < split : x < split),
+          label: "morphMercator",
+          labelAt: [16, top + 12]
+        },
+        {
+          shapes,
+          view: d3.zoomIdentity
+            .translate(to[0] - from[0] * scale, to[1] - from[1] * scale)
+            .scale(scale),
+          contains: () => true,
+          label: "morphEqualEarth",
+          labelAt: stacked ? [16, split + 12] : [split + 16, top + 12]
+        }
+      ];
     }
 
-    function rebuildCompareCaches() {
-      mercProjection = null;
-      mercPath = null;
-      mercCache = [];
-      mercSpherePath = null;
-      if (state.proposal !== "pair") return;
-      pairStacked = width < 720;
-      pairTop = 12;
-      pairSplit = pairStacked ? pairTop + (height - pairTop) / 2 : width / 2;
-      if (state.proposal === "pair") {
-        const gap = 10;
-        const leftExtent: [[number, number], [number, number]] = pairStacked
-          ? [[12, pairTop + 16], [width - 12, pairSplit - gap]]
-          : [[12, pairTop + 16], [width / 2 - gap, height - 12]];
-        const rightExtent: [[number, number], [number, number]] = pairStacked
-          ? [[12, pairSplit + gap + 16], [width - 12, height - 12]]
-          : [[width / 2 + gap, pairTop + 16], [width - 12, height - 12]];
-        mercProjection = makeFittedProjection("mercator", leftExtent);
-        projection = makeFittedProjection("equalEarth", rightExtent);
-        path = d3.geoPath(projection);
-        spherePath = asPath2D(path, { type: "Sphere" });
-        countryCache = countries.features.flatMap((feature) => {
-          const path2d = asPath2D(path, feature);
-          if (!path2d) return [];
-          const centroid = path.centroid(feature);
-          const bounds = path.bounds(feature);
-          const center: [number, number] = validPoint(centroid)
-            ? centroid
-            : [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
-          const name = feature.properties.name;
-          return [{
-            feature,
-            name,
-            color: colorFor(name),
-            path2d,
-            bounds,
-            centroid: center,
-            apparent: 0
-          }];
-        });
-        countryByName.clear();
-        for (const item of countryCache) countryByName.set(item.name, item);
-      } else {
-        mercProjection = makeProjection("mercator", width, height);
+    function paintShapes(ctx: CanvasRenderingContext2D, set: ShapeSet, zoomK: number, showGrid: boolean) {
+      if (set.outline) {
+        ctx.fillStyle = MAP.ocean;
+        ctx.fill(set.outline);
+        if (set.outlined) {
+          ctx.strokeStyle = MAP.sphere;
+          ctx.lineWidth = 1 / zoomK;
+          ctx.stroke(set.outline);
+        }
       }
-      mercPath = d3.geoPath(mercProjection);
-      mercSpherePath = asPath2D(mercPath, mercatorWorld());
-      mercCache = countries.features.flatMap((feature) => {
-        const path2d = asPath2D(mercPath as GeoPath, feature);
-        if (!path2d) return [];
-        const centroid = (mercPath as GeoPath).centroid(feature);
-        const bounds = (mercPath as GeoPath).bounds(feature);
-        const center: [number, number] = validPoint(centroid)
-          ? centroid
-          : [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
-        return [{
-          feature,
-          name: feature.properties.name,
-          color: colorFor(feature.properties.name),
-          path2d,
-          bounds,
-          centroid: center,
-          apparent: 0
-        }];
-      });
-    }
-
-    function paintCache(
-      ctx: CanvasRenderingContext2D,
-      items: CountryCacheItem[],
-      zoomK: number,
-      sphere: Path2D | null,
-      clipSphere: boolean
-    ) {
-      ctx.fillStyle = MAP.ocean;
-      if (sphere) ctx.fill(sphere);
-      if (clipSphere && sphere) {
-        ctx.strokeStyle = MAP.sphere;
-        ctx.lineWidth = 1 / zoomK;
-        ctx.stroke(sphere);
+      const grid = showGrid ? graticuleOf(set) : null;
+      if (grid) {
+        ctx.strokeStyle = MAP.graticule;
+        ctx.lineWidth = 0.7 / zoomK;
+        ctx.stroke(grid);
       }
       if (!state.layers.countries) return;
       ctx.strokeStyle = MAP.countryStroke;
       ctx.lineWidth = 0.6 / zoomK;
-      for (const item of items) {
+      for (const item of set.items) {
+        const outline = outlineAt(item, zoomK);
         ctx.fillStyle = item.color;
-        ctx.fill(item.path2d);
-        ctx.stroke(item.path2d);
+        ctx.fill(outline);
+        ctx.stroke(outline);
       }
+    }
+
+    function paintPair() {
+      for (const half of pairHalves) {
+        mapCtx.save();
+        mapCtx.translate(half.view.x, half.view.y);
+        mapCtx.scale(half.view.k, half.view.k);
+        paintShapes(mapCtx, half.shapes, half.view.k, false);
+        mapCtx.restore();
+      }
+      mapCtx.fillStyle = MAP.label;
+      mapCtx.font = "600 12px 'Source Sans 3', 'Segoe UI', sans-serif";
+      for (const half of pairHalves) mapCtx.fillText(atlasMessages()[half.label], ...half.labelAt);
     }
 
     function bake(t: ZoomTransform) {
@@ -1183,32 +1276,13 @@
       mapCtx.fillStyle = MAP.ocean;
       mapCtx.fillRect(0, 0, width, height);
       if (state.proposal === "pair") {
-        mapCtx.save();
-        paintCache(mapCtx, mercCache, 1, mercSpherePath, false);
-        paintCache(mapCtx, countryCache, 1, spherePath, true);
-        mapCtx.fillStyle = MAP.label;
-        mapCtx.font = "600 12px 'Source Sans 3', 'Segoe UI', sans-serif";
-        mapCtx.fillText(atlasMessages().morphMercator, 16, pairTop + 12);
-        mapCtx.fillText(atlasMessages().morphEqualEarth, pairStacked ? 16 : width / 2 + 16, pairStacked ? pairSplit + 12 : pairTop + 12);
-        mapCtx.restore();
+        paintPair();
         return;
       }
       mapCtx.save();
       mapCtx.translate(t.x, t.y);
       mapCtx.scale(t.k, t.k);
-      mapCtx.fillStyle = MAP.ocean;
-      if (spherePath) mapCtx.fill(spherePath);
-      if (clipToSphere && spherePath) {
-        mapCtx.strokeStyle = MAP.sphere;
-        mapCtx.lineWidth = 1 / t.k;
-        mapCtx.stroke(spherePath);
-      }
-      if (state.layers.graticule && graticulePath) {
-        mapCtx.strokeStyle = MAP.graticule;
-        mapCtx.lineWidth = 0.7 / t.k;
-        mapCtx.stroke(graticulePath);
-      }
-      paintCountries(mapCtx, t.k);
+      paintShapes(mapCtx, shapes, t.k, state.layers.graticule);
       drawWater(mapCtx, t.k);
       mapCtx.restore();
     }
@@ -1257,27 +1331,114 @@
       }
     }
 
+    /** One country's Mercator-size stripes: muted when another country has the focus, dimmed too when one is selected. */
+    function drawGhost(
+      ctx: CanvasRenderingContext2D,
+      item: CountryCacheItem,
+      zoomK: number,
+      { muted, dimmed }: { muted: boolean; dimmed: boolean }
+    ) {
+      withOverlayDim(ctx, dimmed, () => {
+        drawApparentFill(ctx, item, zoomK, { muted });
+        strokeApparent(ctx, item, zoomK, { muted });
+      });
+    }
+
+    const ghostLayers = new Map<string, GhostLayer>();
+
+    /** All the stripes as one picture, so that hovering copies it instead of drawing 241 countries. */
+    function ghostLayer(t: ZoomTransform) {
+      const look = state.selected ? "dimmed" : hoverName ? "muted" : "plain";
+      const slot = look === "plain" ? "plain" : "focus";
+      let layer = ghostLayers.get(slot);
+      if (!layer) {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+        layer = { canvas, ctx, look: "", shapes: null, view: null };
+        ghostLayers.set(slot, layer);
+      }
+      const { canvas, ctx } = layer;
+      const sized = canvas.width === overlayCanvas.width && canvas.height === overlayCanvas.height;
+      const view = layer.view;
+      if (sized && layer.look === look && layer.shapes === shapes
+        && view && view.k === t.k && view.x === t.x && view.y === t.y) return canvas;
+      if (!sized) {
+        canvas.width = overlayCanvas.width;
+        canvas.height = overlayCanvas.height;
+      }
+      Object.assign(layer, { look, shapes, view: t });
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(dpr * t.k, 0, 0, dpr * t.k, dpr * t.x, dpr * t.y);
+      const style = { muted: look !== "plain", dimmed: look === "dimmed" };
+      for (const ghost of shapes.ghosts) {
+        const box = ghostBox(ghost, t);
+        if (box.x1 < 0 || box.y1 < 0 || box.x0 > canvas.width || box.y0 > canvas.height) continue;
+        drawGhost(ctx, ghost.item, t.k, style);
+      }
+      return canvas;
+    }
+
+    /** A ghost's area on the canvas in whole device pixels, with room for its outline. */
+    function ghostBox(ghost: OverlayGhost, t: ZoomTransform): DeviceBox {
+      const pad = 3;
+      return {
+        x0: Math.floor((ghost.x0 * t.k + t.x - pad) * dpr),
+        y0: Math.floor((ghost.y0 * t.k + t.y - pad) * dpr),
+        x1: Math.ceil((ghost.x1 * t.k + t.x + pad) * dpr),
+        y1: Math.ceil((ghost.y1 * t.k + t.y + pad) * dpr)
+      };
+    }
+
     function drawSizeOverlays(t: ZoomTransform) {
       if (!overlayMode() || !state.layers.countries) return;
-      if (state.compareMode === "always") {
-        for (const item of overlayGhosts) {
-          const selected = item.name === state.selected;
-          const hovering = item.name === hoverName;
-          const focusing = Boolean(state.selected || hoverName);
-          const muted = focusing && !selected && !hovering;
-          const dimmed = Boolean(state.selected) && !selected;
-          withOverlayDim(overCtx, dimmed, () => {
-            drawApparentFill(overCtx, item, t.k, { muted });
-            strokeApparent(overCtx, item, t.k, { muted });
-          });
+      if (state.compareMode !== "always") {
+        for (const item of overlayFocusItems()) {
+          if (!item.apparent) continue;
+          drawApparentFill(overCtx, item, t.k);
+          strokeApparent(overCtx, item, t.k);
         }
         return;
       }
-      for (const item of overlayFocusItems()) {
-        if (!item.apparent) continue;
-        drawApparentFill(overCtx, item, t.k);
-        strokeApparent(overCtx, item, t.k);
+      const layer = ghostLayer(t);
+      if (!layer) return;
+      const focused = shapes.ghosts
+        .filter(({ item }) => item.name === state.selected || item.name === hoverName)
+        .map((ghost) => ghostBox(ghost, t));
+
+      // The stored picture everywhere except around the focused countries...
+      overCtx.save();
+      overCtx.setTransform(1, 0, 0, 1, 0, 0);
+      for (const box of focused) {
+        const around = new Path2D();
+        around.rect(0, 0, layer.width, layer.height);
+        around.rect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
+        overCtx.clip(around, "evenodd");
       }
+      overCtx.drawImage(layer, 0, 0);
+      overCtx.restore();
+      if (!focused.length) return;
+
+      // ...and there, the stripes that touch that area, drawn in order.
+      overCtx.save();
+      const world = overCtx.getTransform();
+      overCtx.setTransform(1, 0, 0, 1, 0, 0);
+      overCtx.beginPath();
+      for (const box of focused) overCtx.rect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0);
+      overCtx.clip();
+      overCtx.setTransform(world);
+      for (const ghost of shapes.ghosts) {
+        const box = ghostBox(ghost, t);
+        if (focused.some((f) => box.x0 < f.x1 && box.x1 > f.x0 && box.y0 < f.y1 && box.y1 > f.y0)) {
+          const { name } = ghost.item;
+          drawGhost(overCtx, ghost.item, t.k, {
+            muted: name !== state.selected && name !== hoverName,
+            dimmed: Boolean(state.selected) && name !== state.selected
+          });
+        }
+      }
+      overCtx.restore();
     }
 
     function drawOverlay() {
@@ -1285,7 +1446,8 @@
       overCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       overCtx.clearRect(0, 0, width, height);
       if (state.proposal === "pair") return;
-      const t = currentTransform;
+      // Mid-gesture the canvas is moved by CSS from the last painted view, so draw in that view.
+      const t = baked;
       overCtx.save();
       overCtx.translate(t.x, t.y);
       overCtx.scale(t.k, t.k);
@@ -1311,9 +1473,7 @@
       overCtx.font = "600 12px 'Source Sans 3', 'Segoe UI', sans-serif";
       overCtx.textBaseline = "middle";
       const labelCandidates: { place: Place; x: number; y: number }[] = [];
-      for (const place of citySource) {
-        const xy = projection([place.lon, place.lat]);
-        if (!xy) continue;
+      for (const { place, xy } of placesOf(shapes)) {
         if (hideGhostsNow.length && hiddenBySizeOverlay(xy)) continue;
         const [x, y] = t.apply(xy);
         if (x < -40 || y < -20 || x > width + 40 || y > height + 20) continue;
@@ -1362,8 +1522,7 @@
       const prev = currentTransform;
       const lonlat = reset ? null : viewLonLat(prev);
       const keepScale = !reset && prev.k ? prev.k : 1;
-      projection = makeActiveProjection(width, height);
-      rebuildPaths();
+      refreshShapes();
       sizeCanvases();
       let next = d3.zoomIdentity;
       if (lonlat) {
@@ -1376,11 +1535,8 @@
       }
       if (state.proposal === "pair") next = d3.zoomIdentity;
       currentTransform = next;
-      baked = next;
-      mapCanvas.style.transform = "none";
       d3.select(stage).call(zoom.transform, next);
-      bake(next);
-      drawOverlay();
+      requestPaint();
       syncMapCenterStatus();
       syncProposalChrome();
     }
@@ -1413,7 +1569,6 @@
       }
       state.proposal = next;
       if (next === "morph") state.morphT = 0;
-      hideGhostsKey = "";
       hoverName = null;
       hideTip();
       hidePlace();
@@ -1435,12 +1590,9 @@
     }
 
     function countryAt(screenX: number, screenY: number) {
-      if (state.proposal === "pair") {
-        const mercSide = pairStacked ? screenY < pairSplit : screenX < width / 2;
-        return hitCache(mercSide ? mercCache : countryCache, screenX, screenY);
-      }
-      const [x, y] = currentTransform.invert([screenX, screenY]);
-      return hitCache(countryCache, x, y);
+      const half = pairHalves.find((side) => side.contains(screenX, screenY));
+      const [x, y] = (half?.view ?? currentTransform).invert([screenX, screenY]);
+      return hitCache((half?.shapes ?? shapes).items, x, y);
     }
 
     function syncMapCenterStatus() {
@@ -1452,12 +1604,13 @@
     }
 
     function overlayAt(screenX: number, screenY: number) {
-      if (state.compareMode !== "always" || !overlayHoverGhosts.length) return null;
+      if (state.compareMode !== "always" || !overlayMode()) return null;
       const xy = currentTransform.invert([screenX, screenY]);
       if (!validPoint(xy)) return null;
       const [x, y] = xy;
-      for (let i = overlayHoverGhosts.length - 1; i >= 0; i -= 1) {
-        const ghost = overlayHoverGhosts[i];
+      for (let i = shapes.ghosts.length - 1; i >= 0; i -= 1) {
+        const ghost = shapes.ghosts[i];
+        if (mercatorFactor(ghost.item.name) < OVERLAY_HOVER_MIN_FACTOR) continue;
         if (x < ghost.x0 || x > ghost.x1 || y < ghost.y0 || y > ghost.y1) continue;
         const local: [number, number] = [
           ghost.centroid[0] + (x - ghost.centroid[0]) / ghost.scale,
@@ -1473,11 +1626,9 @@
     }
 
     function cityAt(screenX: number, screenY: number) {
-      if (!state.layers.cities) return null;
+      if (!state.layers.cities || state.proposal === "pair") return null;
       const hide = currentHideGhosts().length > 0;
-      for (const place of citySource) {
-        const xy = projection([place.lon, place.lat]);
-        if (!xy) continue;
+      for (const { place, xy } of placesOf(shapes)) {
         const [x, y] = currentTransform.apply(xy);
         const r = place.capital ? 6 : 4;
         if ((screenX - x) ** 2 + (screenY - y) ** 2 > r * r) continue;
@@ -1528,7 +1679,7 @@
         measures.replaceChildren();
         measures.hidden = true;
       }
-      bake(currentTransform);
+      requestPaint({ map: false });
       syncOverlayLegendFocus();
       if (hadSelection) syncLocation("push");
     }
@@ -1541,7 +1692,6 @@
       hoverName = null;
       hideTip();
       hidePlace();
-      drawOverlay();
       return true;
     }
 
@@ -1670,8 +1820,7 @@
       requireElement("info-area").textContent = "";
       syncOverlayLegendFocus();
       if (hadSelection) {
-        bake(currentTransform);
-        drawOverlay();
+        requestPaint({ map: false });
         if (!applyingUrl) syncLocation("push");
       }
       revealPlace(focusInfo);
@@ -1682,9 +1831,8 @@
       state.selected = feature.properties.name;
       lastCity = null;
       updateCountryInfo(feature);
-      bake(currentTransform);
       if (state.proposal !== "pair") zoomToFeature(feature);
-      drawOverlay();
+      requestPaint({ map: false });
       if (changed && !applyingUrl) {
         track("select_country", { name: feature.properties.name });
         syncLocation("push");
@@ -1698,7 +1846,6 @@
 
     function applyUrlView(view: AtlasUrlView) {
       const centerChanged = view.center !== state.center;
-      const compareChanged = view.compareMode !== state.compareMode;
       const proposalChanged = view.proposal !== state.proposal;
       state.compareMode = view.compareMode;
       state.proposal = view.proposal;
@@ -1717,10 +1864,9 @@
       applyingUrl = true;
       try {
         if (centerChanged || proposalChanged) layout({ reset: true });
-        else if (compareChanged) rebuildPaths();
+        else requestPaint();
         if (feature) selectCountry(feature);
         else hidePlace();
-        if (!feature) drawOverlay();
         syncAboutDialog();
       } finally {
         applyingUrl = false;
@@ -1729,11 +1875,9 @@
     }
 
     function zoomToFeature(feature: CountryFeature) {
-      const bounds = path.bounds(feature);
-      const centroid = path.centroid(feature);
-      const origin = validPoint(centroid)
-        ? centroid
-        : [(bounds[0][0] + bounds[1][0]) / 2, (bounds[0][1] + bounds[1][1]) / 2];
+      const item = shapes.byName.get(feature.properties.name);
+      if (!item) return;
+      const { bounds, centroid: origin } = item;
       let inflate = 1;
       if (overlayMode()) {
         const stats = sizeIndex.get(feature.properties.name);
@@ -1849,7 +1993,7 @@
       if (inspectOnTap()) return;
       hoverName = null;
       hideTip();
-      drawOverlay();
+      requestPaint({ map: false });
     });
 
     stage.addEventListener("click", (event) => {
@@ -1874,7 +2018,6 @@
       } else {
         hoverName = null;
         hidePlace();
-        drawOverlay();
       }
     });
 
@@ -1959,13 +2102,10 @@
     function applyCompareMode(mode: CompareMode) {
       if (mode === state.compareMode) return;
       state.compareMode = mode;
-      hideGhostsKey = "";
-      rebuildPaths();
       syncProjectionUI();
       const feature = selectedFeature();
       if (feature) updateCountryInfo(feature);
-      bake(currentTransform);
-      drawOverlay();
+      requestPaint({ map: false });
       track("compare_mode", { mode });
       syncLocation("replace");
     }
@@ -1989,8 +2129,7 @@
       const lonlat = viewLonLat(prev);
       const keepScale = prev.k || 1;
       state.morphT = Number(morphRange.value) / 1000;
-      projection = makeActiveProjection(width, height);
-      rebuildPaths({ draft });
+      refreshShapes({ draft });
       let next = d3.zoomIdentity;
       if (lonlat) {
         const xy = projection(lonlat);
@@ -2002,8 +2141,8 @@
       }
       currentTransform = next;
       d3.select(stage).call(zoom.transform, next);
-      bake(next);
-      drawOverlay();
+      mapDirty = true;
+      paint();
       syncProposalChrome();
       syncProjectionUI();
     };
@@ -2028,10 +2167,9 @@
     let turnFrame = 0;
     let turnPointer: { id: number; x: number; lon: number } | null = null;
     const paintTurn = (draft: boolean) => {
-      projection = makeActiveProjection(width, height);
-      rebuildPaths({ draft });
-      bake(currentTransform);
-      drawOverlay();
+      refreshShapes({ draft });
+      mapDirty = true;
+      paint();
     };
     stage.addEventListener("pointerdown", (event) => {
       if (!canTurnCanvas() || event.button) return;
@@ -2084,8 +2222,7 @@
         if (!isLayerName(layer)) return;
         state.layers[layer] = input.checked;
         ensureWater();
-        bake(currentTransform);
-        drawOverlay();
+        requestPaint();
         syncLocation("replace");
       });
       input.addEventListener("click", (event) => event.stopPropagation());
@@ -2115,13 +2252,17 @@
       else stage.focus();
     });
 
-    window.addEventListener("resize", onViewportChange);
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", onViewportChange);
-    }
+    let viewportFrame = 0;
+    const scheduleViewportChange = () => {
+      if (!viewportFrame) viewportFrame = requestAnimationFrame(onViewportChange);
+    };
+    window.addEventListener("resize", scheduleViewportChange);
+    window.visualViewport?.addEventListener("resize", scheduleViewportChange);
 
     function onViewportChange() {
+      viewportFrame = 0;
       layout();
+      paint();
       syncProjectionUI();
       if (!isCompactView()) closeSearch();
     }
@@ -2154,7 +2295,7 @@
       applyUrlView(parseAtlasUrl(location.search));
     });
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => drawOverlay());
+      document.fonts.ready.then(() => requestPaint());
     }
 
     let waterRequested = false;
@@ -2173,9 +2314,11 @@
         }
         lakes = lakesGeo.features.filter((d: LakeFeature) => d.properties.scalerank <= 2);
         rivers = riversGeo.features.filter((d: RiverFeature) => d.properties.featurecla !== "Lake Centerline");
-        rebuildPaths();
-        bake(currentTransform);
-        drawOverlay();
+        for (const set of [shapes, ...shapeSets.values()]) {
+          set.lakes = undefined;
+          set.rivers = undefined;
+        }
+        requestPaint();
       } catch {
         waterRequested = false;
         // Countries already painted; lakes and rivers stay empty.
@@ -2188,13 +2331,14 @@
     }
 
     ensureWater();
-    void countriesPromise.then((full) => {
+    void countriesPromise.then(async (full) => {
       if (!full?.objects.countries) return;
-      countries = topojson.feature(full, full.objects.countries) as CountryCollection;
-      fillSizeIndex();
-      rebuildPaths();
-      bake(currentTransform);
-      drawOverlay();
+      const detailed = topojson.feature(full, full.objects.countries) as CountryCollection;
+      sizeIndex = await measureSizes(detailed.features);
+      countries = detailed;
+      shapeSets.clear();
+      refreshShapes();
+      requestPaint();
       if (!state.selected) return;
       const selected = featureByName(state.selected);
       if (selected) updateCountryInfo(selected);
@@ -2205,7 +2349,8 @@
       if (!isPlaceList(loaded)) return;
       placeList = loaded;
       citySource = placeList.filter((place) => place.capital || place.rank <= 3 || place.pop >= 1e6);
-      drawOverlay();
+      for (const set of [shapes, ...shapeSets.values()]) set.places = undefined;
+      requestPaint({ map: false });
     }).catch(() => {
       // Countries already painted; city dots and city search stay empty.
     });

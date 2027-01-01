@@ -7,8 +7,8 @@
 
   const DATA_TIMEOUT_MS = 15000;
 
-  async function fetchJson<T>(url: string): Promise<T> {
-    const response = await fetch(url, { signal: AbortSignal.timeout(DATA_TIMEOUT_MS) });
+  async function fetchJson<T>(url: string, priority: RequestPriority = "auto"): Promise<T> {
+    const response = await fetch(url, { signal: AbortSignal.timeout(DATA_TIMEOUT_MS), priority });
     if (!response.ok) throw new Error(`${url} ${response.status}`);
     return (await response.json()) as T;
   }
@@ -618,7 +618,12 @@
     atlasLoading = true;
 
     const countriesPreviewPromise = fetchJson<CountriesTopology>("/data/countries-preview.json");
-    const countriesPromise = fetchJson<CountriesTopology>("/data/countries-50m.json");
+    // Save-Data: the light map looks the same at world view, so the detailed coasts wait for the first zoom.
+    const fetchDetail = () => fetchJson<CountriesTopology>("/data/countries-50m.json", "low");
+    let detailFetch = navigator.connection?.saveData ? null : fetchDetail();
+    detailFetch?.catch(() => {
+      // loadDetail() deals with it, if the atlas gets that far.
+    });
 
     const stage = requireElement("atlas-stage");
     const mapCanvas = requireElement<HTMLCanvasElement>("atlas-map");
@@ -716,6 +721,7 @@
     let countries = topojson.feature(countriesTopo, countriesTopo.objects.countries) as CountryCollection;
     // The light preview map stands in for the full one while a drag redraws every frame.
     const draftCountries = countries;
+    let detailRequested = false;
     let lakes: LakeFeature[] = [];
     let rivers: RiverFeature[] = [];
     let placeList: Place[] = [];
@@ -872,6 +878,7 @@
         // In Pair the two halves move on their own, so one enlarged picture would be wrong.
         if (state.proposal === "pair") requestPaint();
         else requestSharpMap();
+        if (!worldView()) void loadDetail();
         syncMapCenterStatus();
         syncProposalChrome();
       });
@@ -3205,6 +3212,32 @@
       }
     }
 
+    /** Swaps the light map for the detailed one. If the download fails, the next zoom tries again. */
+    async function loadDetail() {
+      if (detailRequested) return;
+      detailRequested = true;
+      const pending = detailFetch ?? fetchDetail();
+      detailFetch = null;
+      try {
+        const full = await pending;
+        countries = topojson.feature(full, full.objects.countries) as CountryCollection;
+      } catch {
+        // The light map is already on screen.
+        detailRequested = false;
+        return;
+      }
+      shapeSets.clear();
+      building.clear();
+      await prepareShapes(makeActiveProjection(width, height), activeKind());
+      if (state.proposal === "pair") {
+        await prepareShapes(makeFittedProjection("mercator", pairAreas().mercatorArea), "mercator");
+      }
+      // Mid-drag the light map stays; letting go draws the full one.
+      if (shapes.draft) return;
+      refreshShapes();
+      requestPaint();
+    }
+
     function ensureWater() {
       if (!state.layers.lakes && !state.layers.rivers) return;
       void loadWater();
@@ -3212,24 +3245,7 @@
 
     ensureWater();
     ensurePlaces();
-    void countriesPromise
-      .then(async (full) => {
-        if (!full?.objects.countries) return;
-        countries = topojson.feature(full, full.objects.countries) as CountryCollection;
-        shapeSets.clear();
-        building.clear();
-        await prepareShapes(makeActiveProjection(width, height), activeKind());
-        if (state.proposal === "pair") {
-          await prepareShapes(makeFittedProjection("mercator", pairAreas().mercatorArea), "mercator");
-        }
-        // Mid-drag the light map stays; letting go draws the full one.
-        if (shapes.draft) return;
-        refreshShapes();
-        requestPaint();
-      })
-      .catch(() => {
-        // Preview land is already on screen.
-      });
+    if (detailFetch) void loadDetail();
     atlasLoading = false;
   }
 

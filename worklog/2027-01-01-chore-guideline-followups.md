@@ -30,4 +30,7 @@
 
 - Format the repo with Prettier in its own branch after the open domain and language work lands.
 - Submit the sitemap in Search Console after the next release (issue #31).
-- Protect `master` with the shared ruleset: squash, require `check`, no approvals.
+
+## GitHub settings
+
+- 2027-01-01: ruleset `Protect the default branch` is active. `master` squash-merges, requires the `check` job, and asks for no approvals. Force-push and deletion stay blocked.

@@ -185,10 +185,8 @@
   }
 
   function refreshBrandHome() {
-    const href = atlasHomeHref();
-    document.querySelectorAll<HTMLAnchorElement>("#brand-home, #attrib-home").forEach((link) => {
-      link.href = href;
-    });
+    const link = document.getElementById("brand-home");
+    if (link instanceof HTMLAnchorElement) link.href = atlasHomeHref();
   }
   refreshBrandHome();
 
@@ -2286,7 +2284,6 @@
       document.getElementById("about-open"),
       document.getElementById("lang-toggle"),
       document.querySelector("main"),
-      document.querySelector("footer"),
       document.getElementById("about")
     ];
   }

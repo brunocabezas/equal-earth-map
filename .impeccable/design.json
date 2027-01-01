@@ -139,7 +139,7 @@
       "title-compact": { "displayName": "Title compact", "purpose": "Selected place name on narrow viewports." },
       "body": { "displayName": "Body", "purpose": "UI copy and About prose." },
       "label": { "displayName": "Label", "purpose": "Buttons, legends, checks." },
-      "meta": { "displayName": "Meta", "purpose": "Footer, fieldset legends, result kinds." },
+      "meta": { "displayName": "Meta", "purpose": "Fieldset legends, result kinds." },
       "mono": { "displayName": "Mono", "purpose": "Commit hash in About; measurement, not costume." }
     },
     "shadows": [

@@ -61,9 +61,11 @@ export async function open(width, height, scale, mobile = false) {
   await new Promise((done) => (ws.onopen = done));
   let id = 0;
   const waiting = new Map();
+  const listeners = new Map();
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.id) waiting.get(m.id)(m);
+    else listeners.get(m.method)?.(m.params);
   };
   const send = (method, params = {}) =>
     new Promise((done, fail) => {
@@ -81,6 +83,7 @@ export async function open(width, height, scale, mobile = false) {
   return {
     run,
     send,
+    on: (event, listener) => listeners.set(event, listener),
     async go(url, wait = 4000) {
       await send("Page.navigate", { url });
       await sleep(wait);

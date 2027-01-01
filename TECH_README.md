@@ -16,7 +16,7 @@ That bundles D3 and TopoJSON into `vendor/`, compiles `src/` into `dist/`, write
 ```bash
 bun run check        # Prettier, ESLint, TypeScript
 bun run build        # vendor files, TypeScript, generated pages, downloads, joined and hashed JS, hashed CSS
-bun run check:dist   # after a build: page weight, CSP, and WCAG 2.2 AA with axe
+bun run check:dist   # after a build: page weight, CSP, WCAG 2.2 AA with axe, and script errors
 ```
 
 `check:dist` and `readme:images` need `CHROME` set to a Chrome or Chromium binary. On some Linux systems Chrome also needs `CHROME_ARGS=--no-sandbox`.

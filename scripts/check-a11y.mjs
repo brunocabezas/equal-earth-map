@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Checks the built site with axe against WCAG 2.2 AA, on a phone and on a desktop, and that no
-// page scrolls sideways. Run it after `bun run build`, with CHROME set to a Chrome binary.
+// Checks the built site with axe against WCAG 2.2 AA, on a phone and on a desktop, that no page
+// scrolls sideways, and that no page has a script error or a file of its own that doesn't load.
+// Run it after `bun run build`, with CHROME set to a Chrome binary.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { createRequire } from "node:module";
@@ -8,6 +9,7 @@ import path from "node:path";
 import { open, sleep } from "./lib/chrome.mjs";
 
 const PORT = process.env.PORT ?? 8778;
+const ORIGIN = `http://127.0.0.1:${PORT}`;
 const root = path.resolve(import.meta.dirname, "..");
 const axe = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -66,7 +68,31 @@ const SIZES = [
   { width: 1440, height: 900, mobile: false },
 ];
 
-const up = async () => (await fetch(`http://127.0.0.1:${PORT}/`).catch(() => null))?.ok;
+/** Collects uncaught errors, and files of this site that are missing or fail to load. */
+async function watchErrors(page) {
+  const errors = [];
+  const own = new Map();
+  page.on("Runtime.exceptionThrown", ({ exceptionDetails: e }) => {
+    const [what, where = ""] = (e.exception?.description ?? `${e.text} ${e.exception?.value ?? ""}`).split("\n");
+    errors.push(`script error: ${what.trim()} ${where.trim()}`.trim());
+  });
+  page.on("Network.requestWillBeSent", ({ requestId, request }) => {
+    const { origin, pathname } = new URL(request.url);
+    if (origin === ORIGIN) own.set(requestId, pathname);
+  });
+  page.on("Network.responseReceived", ({ requestId, response }) => {
+    if (own.has(requestId) && response.status >= 400) errors.push(`${response.status}: ${own.get(requestId)}`);
+  });
+  // Leaving a page cancels what it was still loading: that isn't a failure.
+  page.on("Network.loadingFailed", ({ requestId, errorText, blockedReason, canceled }) => {
+    if (own.has(requestId) && !canceled) errors.push(`${blockedReason ?? errorText}: ${own.get(requestId)}`);
+  });
+  await page.send("Runtime.enable");
+  await page.send("Network.enable");
+  return errors;
+}
+
+const up = async () => (await fetch(`${ORIGIN}/`).catch(() => null))?.ok;
 if (await up()) {
   console.error(`Port ${PORT} is already in use: stop that server or set PORT`);
   process.exit(1);
@@ -83,12 +109,12 @@ try {
     SIZES.map(async ({ width, height, mobile }) => {
       const page = await open(width, height, 1, mobile);
       try {
-        await page.send("Network.enable");
+        const errors = await watchErrors(page);
         await page.send("Network.setBlockedURLs", {
           urls: ["*gc.zgo.at*", "*goatcounter.com*", "*posthog.com*"],
         });
         for (const { url, name = "", before } of PAGES) {
-          await page.go(`http://127.0.0.1:${PORT}${url}`, 2500);
+          await page.go(`${ORIGIN}${url}`, 2500);
           if (before) await page.run(before);
           await sleep(400);
           await page.run(`${axe};0`);
@@ -101,10 +127,12 @@ try {
                 id: v.id, help: v.help, n: v.nodes.length, first: v.nodes[0].target.join(" "),
               })),
             }))`);
-          const bad = violations.length + (wide ? 1 : 0);
+          const broken = [...new Set(errors.splice(0))];
+          const bad = violations.length + (wide ? 1 : 0) + broken.length;
           failed += bad;
           console.log(`${bad ? "✗" : "✓"} ${width}px ${url} ${name} (${checks} rules passed)`);
           if (wide) console.error("    scrolls sideways");
+          for (const error of broken) console.error(`    ${error}`);
           for (const v of violations) console.error(`    ${v.id}: ${v.help} (${v.n}), first: ${v.first}`);
         }
       } finally {

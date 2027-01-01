@@ -9,11 +9,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const MANIFEST = path.join(ROOT, "asset-manifest.json");
 const ASSETS = [
   "styles.css",
-  "version.js",
   "dist/lang-init.js",
-  "dist/site-config.js",
-  "dist/analytics.js",
-  "dist/i18n.js",
   "dist/i18n/en.js",
   "dist/i18n/es.js",
   "dist/i18n/fr.js",
@@ -21,9 +17,7 @@ const ASSETS = [
   "dist/i18n/ar.js",
   "dist/i18n/zh.js",
   "dist/i18n/ru.js",
-  "dist/url-state.js",
-  "dist/sizes.js",
-  "dist/app.js",
+  "dist/atlas.js",
   "vendor/map-libs.min.js",
 ];
 

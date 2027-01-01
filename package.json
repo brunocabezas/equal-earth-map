@@ -6,7 +6,7 @@
   "scripts": {
     "vendor": "node scripts/copy-vendor.mjs",
     "dev": "bun run serve",
-    "build": "node scripts/copy-vendor.mjs && tsc && node scripts/build-pages.mjs && node scripts/hash-assets.mjs",
+    "build": "node scripts/copy-vendor.mjs && tsc && node scripts/build-pages.mjs && node scripts/bundle.mjs && node scripts/hash-assets.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

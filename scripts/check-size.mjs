@@ -10,8 +10,8 @@ const KB = 1024;
 const LIMITS = {
   html: 30 * KB,
   css: 25 * KB,
-  // App, one language, D3, and TopoJSON sit over the 60 KB JS budget; see AGENTS.md.
-  js: 75 * KB,
+  // The atlas, one language, and the map libraries.
+  js: 60 * KB,
   fonts: 85 * KB,
   data: 300 * KB,
 };
@@ -30,17 +30,7 @@ function htmlPages(dir = ROOT, prefix = "") {
 
 const HTML = htmlPages();
 const CSS = ["styles.css"];
-const JS = [
-  "dist/lang-init.js",
-  "dist/site-config.js",
-  "dist/analytics.js",
-  "dist/i18n.js",
-  "dist/url-state.js",
-  "dist/sizes.js",
-  "dist/app.js",
-  "vendor/map-libs.min.js",
-  "version.js",
-];
+const JS = ["dist/lang-init.js", "dist/atlas.js", "vendor/map-libs.min.js"];
 const LOCALES = ["en", "es", "fr", "pt", "ar", "zh", "ru"].map((id) => `dist/i18n/${id}.js`);
 const FONTS = ["fonts/source-sans-3-latin.woff2", "fonts/source-serif-4-latin.woff2"];
 const DATA = ["data/countries-preview.json", "data/countries-50m.json"];

@@ -30,7 +30,11 @@ const PAGES = [
   {
     url: "/",
     name: "download menu",
-    before: `document.querySelector("#download-menu")?.setAttribute("open", "")`,
+    before: `(() => {
+      const menu = document.querySelector("#download-menu");
+      if (menu && getComputedStyle(menu).display !== "none") menu.setAttribute("open", "");
+      else document.querySelector("#about-open")?.click();
+    })()`,
   },
   {
     url: "/",

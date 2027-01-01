@@ -11,10 +11,11 @@
 - 2027-01-01: About contact is the GitHub repository. No public email is invented.
 - 2027-01-01: Keep `trueearthmap.com` on this branch. Domain PR #34 stays separate.
 - 2027-01-01: On a phone the Download menu spans the top bar so it stays inside 320px. From `48em` it sits under the button.
+- 2027-01-01: The phone Download menu is not ready, so the header button stays off below `45.0625em`. Country CSV and JSON sit at the top of About, and the phone bar stays one row.
 
 ## Done
 
-- Header Download menu and About links for country CSV and JSON, plus per-country JSON.
+- Header Download menu on wide screens, and country CSV and JSON at the top of About for phones.
 - Place card Copy link, Copy JSON, and JSON download.
 - Pre-rendered language homes and a page per country, with old query links redirected.
 - Visitor README and `TECH_README.md`, with current screenshots.
@@ -23,7 +24,7 @@
 ## Verification
 
 - `bun run check`, `bun run build`, and `bun run check:dist` pass.
-- Browser checks at 320px, 375px, and desktop: Download menu, France page, Spanish path, legacy `?lang=` redirect, About contact, and JavaScript off on a country page.
+- Browser checks at 320px, 375px, and desktop: phone bar one row with downloads in About, desktop Download menu, France page, Spanish path, legacy `?lang=` redirect, About contact, and JavaScript off on a country page.
 
 ## Open questions / follow-ups
 

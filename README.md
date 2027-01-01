@@ -37,13 +37,13 @@ Select a country to see its true area and how Mercator changes that size. Each c
 
 ### The country figures are downloadable
 
-The header Download button saves every country’s true area and Mercator ratio as CSV or JSON. The same files are linked from About. Names in the files are English, matching the map.
+On a wide screen, the header Download button saves every country’s true area and Mercator ratio as CSV or JSON. On a phone, the same files are in About. Names in the files are English, matching the map.
 
 <img src="docs/readme/download.webp" width="100%" alt="The Download menu open in the top bar, with CSV and JSON files for all countries.">
 
 ### Made for a phone
 
-The atlas opens from a shared link, pans and zooms, and keeps search, layers, and the place card on a narrow screen.
+The atlas opens from a shared link, pans and zooms, and keeps search, layers, About, and the place card on a narrow screen. Country downloads sit in About.
 
 <img src="docs/readme/phone.webp" width="100%" alt="The atlas on a phone, with the compact top bar, Mercator switch, and zoom controls.">
 

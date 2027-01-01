@@ -597,6 +597,7 @@ body > .search-panel.is-open {
 }
 
 .download-menu {
+  display: none;
   position: static;
   flex-shrink: 0;
 }
@@ -2106,9 +2107,8 @@ body:has(#about[open]) .map-chrome {
 @media (min-width: 22.5625em) {
   .topbar,
   .bar-end {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: var(--space-2);
-    row-gap: 6px;
   }
 
   .brand-copy {
@@ -2131,31 +2131,14 @@ body:has(#about[open]) .map-chrome {
     display: block;
   }
 
-  .bar-action .action-label {
-    display: inline;
-  }
-  .bar-action {
-    --icon-size: 16px;
-    --icon-line: 1.6;
-    width: auto;
-    min-width: var(--bar-button);
-    padding: 0 10px;
-  }
-
   .bar-end {
-    flex: 1 0 100%;
+    flex: 1 1 auto;
     gap: 4px;
-  }
-
-  #about-open .action-label,
-  #search-toggle .action-label,
-  #download-menu .action-label {
-    display: none;
   }
 
   #about-open,
   #search-toggle,
-  #download-menu > summary {
+  #atlas-controls-toggle {
     --icon-size: 24px;
     --icon-line: 1.17;
     width: var(--bar-button);
@@ -2242,10 +2225,16 @@ body:has(#about[open]) .map-chrome {
     gap: var(--space-2);
   }
 
+  .download-menu {
+    display: block;
+  }
+
+  #atlas-controls-toggle .action-label,
   #about-open .action-label {
     display: inline;
   }
 
+  #atlas-controls-toggle,
   #about-open {
     --icon-size: 16px;
     --icon-line: 1.6;

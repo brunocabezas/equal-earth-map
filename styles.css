@@ -2438,8 +2438,9 @@ body:has(#about[open]) .map-chrome {
     position: relative;
     top: auto;
     inset-inline-start: auto;
-    width: auto;
-    max-width: none;
+    /* Under 30% of the map from a 1024px window up. */
+    width: 18rem;
+    max-width: 100%;
     --title-line: 1.625rem;
     --title-rise: 0px;
   }
@@ -2574,8 +2575,8 @@ body:has(#about[open]) .map-chrome {
   }
 
   #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
-    width: auto;
-    max-width: none;
+    width: 18rem;
+    max-width: 100%;
   }
 
   #atlas-stage.is-pair ~ .map-chrome.left #info-measures > div:not(:last-child) {
@@ -2667,31 +2668,6 @@ body:has(#about[open]) .map-chrome {
     inset-inline: auto;
     inset-inline-end: 0;
     width: 16.5rem;
-  }
-
-  .card-actions {
-    gap: 6px;
-    margin-top: 8px;
-  }
-
-  .act-btn {
-    min-width: var(--bar-button);
-    min-height: var(--bar-button);
-    padding: 0 8px;
-  }
-
-  .act-btn::after {
-    content: none;
-  }
-
-  .act-label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-    font-size: var(--type-meta);
-    font-weight: 550;
   }
 }
 

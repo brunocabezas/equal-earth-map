@@ -1459,10 +1459,15 @@ legend {
   outline-offset: 2px;
 }
 
+/* Two columns keep the menu low on a phone. The last one has the longest name and a row of its own. */
 .layer-set {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 0;
+}
+
+.layer-set .check:last-child {
+  grid-column: 1 / -1;
 }
 
 .layer-set legend {
@@ -1521,7 +1526,7 @@ legend {
   scrollbar-color: rgba(5, 74, 82, 0.35) transparent;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  padding: 12px 14px 14px;
+  padding: 4px 14px 14px;
 }
 
 .sheet fieldset {
@@ -1570,7 +1575,7 @@ body.search-open .map-chrome.right {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  margin: 0 0 var(--space-2);
+  margin-inline-end: -10px;
 }
 
 .sheet-head h2 {
@@ -1875,7 +1880,7 @@ body.search-open .map-chrome.right {
 
 .center-in-layers-block {
   display: block;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 
 .center-in-layers-label {
@@ -1890,17 +1895,26 @@ body.search-open .map-chrome.right {
   flex-wrap: wrap;
   gap: 3px;
   padding: 3px;
-  border: 1px solid var(--line);
+  /* Shows in high-contrast mode, which drops the background. */
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--field);
+  background: rgba(5, 74, 82, 0.08);
+}
+
+/* 36px high, and takes a tap across 44px. */
+.center-in-layers button::after {
+  position: absolute;
+  inset: -4px 0;
+  content: "";
 }
 
 .center-in-layers button {
+  position: relative;
   flex: 1 1 auto;
-  min-height: 44px;
+  min-height: 36px;
   border: 0;
   border-radius: 999px;
-  padding: 0 8px;
+  padding: 0 4px;
   background: transparent;
   color: var(--ink);
   font-family: inherit;
@@ -2467,6 +2481,19 @@ body:has(#about[open]) .map-chrome {
     display: none;
   }
 
+  .layer-set {
+    grid-template-columns: 1fr;
+  }
+
+  .sheet .panel {
+    padding-top: 12px;
+  }
+
+  .sheet-head {
+    margin-block-end: var(--space-2);
+    margin-inline-end: 0;
+  }
+
   .info-panel {
     position: relative;
     top: auto;
@@ -2669,10 +2696,6 @@ body:has(#about[open]) .map-chrome {
     min-height: 44px;
     height: 44px;
     padding: 0 14px;
-  }
-
-  .center-in-layers button {
-    min-height: 44px;
   }
 
   .check {

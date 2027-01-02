@@ -270,7 +270,7 @@ Full-viewport layer (`100svh`), ice card centered. Title and dismiss X stay pinn
 
 ### Layers popover
 
-Ice card hugging content, with Cities, Labels, Lakes, Rivers, and the lat/long grid as one column of checks (extra layers off until chosen). Countries stay painted and are not listed. Shared URLs use `on=` for extra layers. X to close; opening focuses that X with the coral ring. Anchored to the Layers pill and kept inside the viewport on desktop; centered under the night bar on compact so the card stays in view. On compact, Africa / Americas / Pacific sit in this card so recenter stays reachable without stealing map height. While it is open, the rest of the atlas is inert so keyboard and assistive tech stay in the card.
+Ice card hugging content, with Cities, Labels, Lakes, Rivers, and the lat/long grid as checks (extra layers off until chosen): one column on desktop, and two on compact, where the grid has a row of its own and the menu stays under half the screen. Countries stay painted and are not listed. Shared URLs use `on=` for extra layers. X to close; opening focuses that X with the coral ring. Anchored to the Layers pill and kept inside the viewport on desktop; centered under the night bar on compact so the card stays in view. On compact, Africa / Americas / Pacific sit in this card, 36px high on a pale ink wash with a 44px tap area, so recenter stays reachable without stealing map height. While it is open, the rest of the atlas is inert so keyboard and assistive tech stay in the card.
 
 ### Mercator toggle
 

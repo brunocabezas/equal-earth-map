@@ -1223,6 +1223,7 @@ legend {
 }
 
 .overlay-legend[hidden],
+.card-actions[hidden],
 #info-measures[hidden],
 .tooltip[hidden],
 .overlay-panel[hidden],

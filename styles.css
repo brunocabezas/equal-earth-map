@@ -138,6 +138,8 @@
   --close-size: 36px;
   --act-size: 26px;
   --bar-button: 36px;
+  --bar-fill: color-mix(in srgb, var(--night-deep) 32%, transparent);
+  --bar-fill-hover: color-mix(in srgb, var(--night-deep) 56%, transparent);
   --type-meta: 0.75rem;
   --type-ui: 0.875rem;
   --type-body: 1rem;
@@ -472,14 +474,15 @@ body > .search-panel.is-open {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border: 0;
+  /* Shows in high-contrast mode, which drops the background. */
+  border: 1px solid transparent;
   border-radius: 999px;
   min-height: var(--control);
   width: auto;
   min-width: var(--control);
   padding: 0 8px;
-  background: transparent;
-  color: var(--cream-soft);
+  background: var(--bar-fill);
+  color: var(--cream);
   font-size: var(--type-ui);
   font-weight: 550;
   white-space: nowrap;
@@ -495,8 +498,7 @@ body > .search-panel.is-open {
 }
 
 .bar-btn:hover {
-  color: var(--cream);
-  background: color-mix(in srgb, var(--cream) 8%, transparent);
+  background: var(--bar-fill-hover);
 }
 
 .bar-btn.is-active,
@@ -618,28 +620,26 @@ body > .search-panel.is-open {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid color-mix(in srgb, var(--cream) 22%, transparent);
+  /* Shows in high-contrast mode, which drops the background. */
+  border: 1px solid transparent;
   border-radius: 999px;
   min-height: var(--bar-button);
   padding: 0 12px 0 10px;
-  background: transparent;
+  background: var(--bar-fill);
   color: var(--cream);
   font-size: var(--type-ui);
   font-weight: 550;
   transition:
     background 160ms ease,
-    border-color 160ms ease,
     color 160ms ease;
 }
 
 .bar-action:hover {
-  background: color-mix(in srgb, var(--cream) 10%, transparent);
-  border-color: color-mix(in srgb, var(--cream) 40%, transparent);
+  background: var(--bar-fill-hover);
 }
 
 .bar-action[aria-expanded="true"] {
   background: var(--cream);
-  border-color: var(--cream);
   color: var(--ink);
 }
 
@@ -664,7 +664,6 @@ body > .search-panel.is-open {
 
 .download-menu[open] > summary {
   background: var(--cream);
-  border-color: var(--cream);
   color: var(--ink);
 }
 

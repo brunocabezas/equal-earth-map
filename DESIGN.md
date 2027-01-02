@@ -182,7 +182,7 @@ Night and ice do the structure. Coral is the only warm UI accent. Ocean and peac
 ### Neutral
 
 - **Skobeloff** (`colors.night`) and **well teal** (`colors.night-deep`): Top bar and dark fills.
-- **Ice** (`colors.cream`) and **ice-soft** (`colors.cream-soft`): Type and active pills on night. Night-bar hover and borders mix this ice onto skobeloff; text selection mixes coral.
+- **Ice** (`colors.cream`) and **ice-soft** (`colors.cream-soft`): Type and active pills on night. Text selection mixes coral.
 - **Ink** (`colors.ink`) and **teal mute** (`colors.ink-soft`): Type on paper. Mute is teal, not gray.
 - **Legend panel** (`colors.panel`), **paper** (`colors.paper`), **field** (`colors.field`): Cards and inputs. Field hover uses unbleached silk (`colors.field-hover`).
 - **Hairline** (`colors.line`): Borders on paper.
@@ -240,7 +240,7 @@ Pills (`999px`) for projection, center, and segmented choices. Fields `8px`. Leg
 
 - **Shape:** Full pill, min-height 36px, label type.
 - **Primary (dialog action):** Ink fill, ice type, hover well teal. Used for About wall-map downloads.
-- **Icon (layers, About):** Cream-stroke pill on night with a visible label and a 16px icon; icon-only at 360px and below / short landscape, a 36×36 circle (44×44 on coarse pointers) with a 24px icon. Active layers invert to cream fill and ink.
+- **Icon (Search, Layers, Download, About, Language):** Pill without a border on night, filled with well teal at 32%, or 56% on hover, with a visible label and a 16px icon; icon-only at 360px and below / short landscape, a 36×36 circle (44×44 on coarse pointers) with a 24px icon. While its menu is open, a button inverts to cream fill and ink. Buttons filled this way keep a transparent border, which high-contrast mode draws.
 - **Mode pill:** Mercator is a labeled switch on an ice card over the map. Off, the track is a pale ink wash; on (default) the track is night teal. The thumb slides from start to end. The label stays Mercator. The globe stays Equal Earth; the switch only shows or hides the comparison stripes.
 - **Segmented:** Field fill; active is ink fill and cream type; hover field-hover.
 - **Dismiss X:** 36×36 transparent circle on ice, teal-mute stroke, ink on hover. 44×44 on coarse pointers. Accessible name only; no visible Close label.

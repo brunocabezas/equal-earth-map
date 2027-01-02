@@ -736,6 +736,8 @@
     let pairHalves: PairHalf[] = [];
     let baked: ZoomTransform = d3.zoomIdentity;
     let currentTransform: ZoomTransform = d3.zoomIdentity;
+    /** The view that framed the selected country, until the map is moved. */
+    let framedView: ZoomTransform | null = null;
 
     function worldView() {
       return (currentTransform.k || 1) <= 1.05;
@@ -745,8 +747,13 @@
       return worldView();
     }
 
+    function sameView(a: ZoomTransform | null, b: ZoomTransform | null) {
+      return Boolean(a && b && a.k === b.k && Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01);
+    }
+
     function turnBy(deltaLon: number) {
       state.turnLon += deltaLon;
+      framedView = null;
       refreshShapes();
       requestPaint();
     }
@@ -2024,23 +2031,30 @@
     /**
      * Fits the map to the stage again. The zoom and the place in the middle stay,
      * unless the view is `reset` or the whole map should be `centered` at the same zoom.
+     * At a new size, the whole map stays whole and a country just selected is framed again.
      */
     function layout({
       reset = false,
       centered = false,
       refit = true,
     }: { reset?: boolean; centered?: boolean; refit?: boolean } = {}) {
+      const prev = currentTransform;
+      // Read before the new size: the middle of the old stage isn't the middle of the new one.
+      const lonlat = reset || centered ? null : viewLonLat(prev);
+      const whole = Boolean(projection) && sameView(prev, homeView(prev.k));
+      const framed = sameView(prev, framedView) ? selectedFeature() : null;
       width = stage.clientWidth || atlasView.clientWidth;
       height = stage.clientHeight || atlasView.clientHeight;
       if (refit) fittedStage = null;
-      const prev = currentTransform;
-      const lonlat = reset || centered ? null : viewLonLat(prev);
       const shapesBefore = shapes;
       refreshShapes();
       sizeCanvases();
       let next = d3.zoomIdentity;
-      if (centered) next = homeView(prev.k);
-      else if (!reset) next = shapes === shapesBefore ? prev : ((lonlat && viewOn(lonlat, prev.k)) ?? prev);
+      if (centered || (refit && whole && !reset)) next = homeView(prev.k);
+      else if (!reset && shapes !== shapesBefore) {
+        next = (refit && framed && framing(framed)) || (lonlat && viewOn(lonlat, prev.k)) || prev;
+        if (refit && framed) framedView = next;
+      } else if (!reset) next = prev;
       currentTransform = next;
       d3.select(stage).call(zoom.transform, next);
       requestPaint();
@@ -2425,9 +2439,10 @@
       syncHeadLinks();
     }
 
-    function zoomToFeature(feature: CountryFeature) {
+    /** The transform that puts a country in the middle, with room for its Mercator stripes. */
+    function framing(feature: CountryFeature) {
       const item = shapes.byName.get(feature.properties.name);
-      if (!item) return;
+      if (!item) return null;
       const { bounds, centroid: origin } = item;
       let inflate = 1;
       if (overlayMode()) {
@@ -2441,13 +2456,17 @@
       const dx = Math.max(x1 - x0, 1);
       const dy = Math.max(y1 - y0, 1);
       const scale = Math.max(1.05, Math.min(16, 0.78 / Math.max(dx / width, dy / height)));
-      d3.select(stage).call(
-        zoom.transform,
-        d3.zoomIdentity
-          .translate(width / 2, height / 2)
-          .scale(scale)
-          .translate(-origin[0], -origin[1]),
-      );
+      return d3.zoomIdentity
+        .translate(width / 2, height / 2)
+        .scale(scale)
+        .translate(-origin[0], -origin[1]);
+    }
+
+    function zoomToFeature(feature: CountryFeature) {
+      const view = framing(feature);
+      if (!view) return;
+      framedView = view;
+      d3.select(stage).call(zoom.transform, view);
     }
 
     function zoomToPoint(x: number, y: number, scale: number) {
@@ -2903,6 +2922,7 @@
       if (Math.hypot(dx, turnPointer.dy) > 4) turnMoved = true;
       if (!turnMoved) return;
       state.turnLon = turnPointer.lon + dx * turnPointer.degreesPerPx;
+      framedView = null;
       if (turnFrame) return;
       turnFrame = requestAnimationFrame(() => {
         turnFrame = 0;

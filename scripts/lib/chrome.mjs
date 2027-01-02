@@ -8,6 +8,7 @@ export const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const TRIES = 3;
 const START_TIMEOUT = 20_000;
+const CLOSE_TIMEOUT = 10_000; // it usually takes less than one second
 
 function chromeBinary() {
   if (process.env.CHROME) return process.env.CHROME;
@@ -35,7 +36,7 @@ async function start(log) {
   const portFile = path.join(profile, "DevToolsActivePort");
   const limit = Date.now() + START_TIMEOUT;
   while (!ended && !fs.existsSync(portFile) && Date.now() < limit) await sleep(100);
-  if (!ended && fs.existsSync(portFile)) return { chrome, profile, portFile };
+  if (!ended && fs.existsSync(portFile)) return { chrome, gone, profile, portFile };
   log.push(`${ended || `no answer in ${START_TIMEOUT / 1000} seconds`}\n${said.trim()}`);
   chrome.kill("SIGKILL");
   await gone;
@@ -53,7 +54,7 @@ export async function open(width, height, scale, mobile = false) {
   if (!started) {
     throw new Error(`Chrome did not start (on some Linux systems: CHROME_ARGS=--no-sandbox): ${log.at(-1)}`);
   }
-  const { chrome, profile, portFile } = started;
+  const { chrome, gone, profile, portFile } = started;
   await sleep(200);
   const port = fs.readFileSync(portFile, "utf8").split("\n")[0];
   const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === "page");
@@ -89,9 +90,11 @@ export async function open(width, height, scale, mobile = false) {
       await sleep(wait);
     },
     async close() {
-      const ended = new Promise((done) => chrome.once("exit", done));
-      await send("Browser.close").catch(() => chrome.kill());
-      await ended;
+      // Wait for Chrome to end, not for its answer: it can end before it answers.
+      send("Browser.close").catch(() => chrome.kill());
+      const late = setTimeout(() => chrome.kill("SIGKILL"), CLOSE_TIMEOUT);
+      await gone;
+      clearTimeout(late);
       ws.close();
       await fs.promises.rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
     },

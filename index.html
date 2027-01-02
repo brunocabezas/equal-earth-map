@@ -593,32 +593,53 @@
             >
               <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </button>
-            <h2 id="info-title" tabindex="-1"></h2>
-            <div class="card-actions" id="card-actions" hidden>
-              <button type="button" class="act-btn needs-js" id="copy-link">
-                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M6.5 9.5 9.5 6.5" />
-                  <path d="M7.2 4.8 8.8 3.2a2.4 2.4 0 0 1 3.4 3.4L10.6 8.2" />
-                  <path d="M8.8 11.2 7.2 12.8a2.4 2.4 0 0 1-3.4-3.4L5.4 7.8" />
-                </svg>
-                <span class="act-label" data-i18n="copyLink">Copy link</span>
-              </button>
-              <button type="button" class="act-btn needs-js" id="copy-json">
-                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
-                  <rect x="5.25" y="5.25" width="7.5" height="8.5" rx="1" />
-                  <path d="M3.5 10.5V3.75A1.25 1.25 0 0 1 4.75 2.5H10" />
-                </svg>
-                <span class="act-label" data-i18n="copyJson">Copy JSON</span>
-              </button>
-              <a class="act-btn" id="country-json" href="/data/countries.json" download>
-                <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M8 2.5v8M5 8.2 8 11.2 11 8.2" />
-                  <path d="M3 13.5h10" />
-                </svg>
-                <span class="act-label" data-i18n="downloadCountryJson">Download JSON</span>
-              </a>
-              <p id="copy-status" class="copy-status" role="status"></p>
+            <div class="card-head">
+              <h2 id="info-title" tabindex="-1"></h2>
+              <div class="card-actions" id="card-actions" hidden>
+                <button
+                  type="button"
+                  class="act-btn needs-js"
+                  id="copy-link"
+                  title="Copy link"
+                  data-i18n-title="copyLink"
+                >
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M6.5 9.5 9.5 6.5" />
+                    <path d="M7.2 4.8 8.8 3.2a2.4 2.4 0 0 1 3.4 3.4L10.6 8.2" />
+                    <path d="M8.8 11.2 7.2 12.8a2.4 2.4 0 0 1-3.4-3.4L5.4 7.8" />
+                  </svg>
+                  <span class="act-label" data-i18n="copyLink">Copy link</span>
+                </button>
+                <button
+                  type="button"
+                  class="act-btn needs-js"
+                  id="copy-json"
+                  title="Copy JSON"
+                  data-i18n-title="copyJson"
+                >
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="5.25" y="5.25" width="7.5" height="8.5" rx="1" />
+                    <path d="M3.5 10.5V3.75A1.25 1.25 0 0 1 4.75 2.5H10" />
+                  </svg>
+                  <span class="act-label" data-i18n="copyJson">Copy JSON</span>
+                </button>
+                <a
+                  class="act-btn"
+                  id="country-json"
+                  href="/data/countries.json"
+                  download
+                  title="Download JSON"
+                  data-i18n-title="downloadCountryJson"
+                >
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 2.5v8M5 8.2 8 11.2 11 8.2" />
+                    <path d="M3 13.5h10" />
+                  </svg>
+                  <span class="act-label" data-i18n="downloadCountryJson">Download JSON</span>
+                </a>
+              </div>
             </div>
+            <p id="copy-status" class="copy-status" role="status"></p>
             <p id="info-meta"></p>
             <p id="info-area"></p>
             <dl id="info-measures" hidden></dl>

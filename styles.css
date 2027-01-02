@@ -68,6 +68,30 @@
   unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F, U+20A0-20C0, U+2122;
 }
 
+/* The same for Source Serif 4, as averages over the country names: their width sets that of the place card. */
+@font-face {
+  font-family: "Source Serif 4 Fallback";
+  src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold");
+  font-weight: 501 900;
+  size-adjust: 110.6%;
+  ascent-override: 94.1%;
+  descent-override: 30.8%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F;
+}
+
+/* Android has no Times New Roman. */
+@font-face {
+  font-family: "Source Serif 4 Fallback Noto";
+  src: local("Noto Serif Bold"), local("NotoSerif-Bold");
+  font-weight: 501 900;
+  size-adjust: 95.2%;
+  ascent-override: 109.3%;
+  descent-override: 35.7%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-024F, U+1E00-1EFF, U+2000-206F;
+}
+
 :root {
   --ink: #054a52;
   --ink-soft: #4d7378;
@@ -100,7 +124,8 @@
   --graticule: rgba(237, 246, 249, 0.35);
   --shadow: 0 8px 22px rgba(3, 47, 52, 0.18);
   --sans: "Source Sans 3", "Source Sans 3 Fallback", "Segoe UI", sans-serif;
-  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --serif:
+    "Source Serif 4", "Source Serif 4 Fallback", "Source Serif 4 Fallback Noto", "Iowan Old Style", Georgia, serif;
   --radius: 8px;
   --radius-lg: 12px;
   --radius-xs: 2px;
@@ -111,6 +136,7 @@
   --space-5: 24px;
   --control: 36px;
   --close-size: 36px;
+  --act-size: 26px;
   --bar-button: 36px;
   --type-meta: 0.75rem;
   --type-ui: 0.875rem;
@@ -677,12 +703,21 @@ body > .search-panel.is-open {
   font-weight: 700;
 }
 
-.card-actions {
+/* The name, the buttons, and room for the close button. Where they don't fit, the buttons go under the name. */
+.card-head {
+  --act-rise: calc((var(--act-size) - var(--title-line)) / 2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  margin: 6px 0 0;
+  gap: calc(6px + var(--act-rise)) 8px;
+  padding-inline-end: calc((var(--close-size) + 10px) / 2 + 4px);
+}
+
+/* Takes as much height as a line of the title, so the title and the close button stay level. */
+.card-actions {
+  display: flex;
+  gap: 4px;
+  margin-block: calc(-1 * var(--act-rise));
 }
 
 .act-btn {
@@ -690,24 +725,21 @@ body > .search-panel.is-open {
   position: relative;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 32px;
-  min-height: 32px;
+  width: var(--act-size);
+  height: var(--act-size);
   padding: 0;
-  border: 1px solid var(--line);
+  /* Shows in high-contrast mode, which drops the background. */
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--field);
+  background: rgba(5, 74, 82, 0.08);
   color: var(--ink);
   text-decoration: none;
   font: inherit;
   cursor: pointer;
 }
 
-/* The circle is 32px and the area that takes a tap 44px. They sit 12px apart, so the areas meet and don't overlap. */
-.act-btn::after {
-  position: absolute;
-  inset: -7px;
-  content: "";
+.act-btn:hover {
+  background: rgba(5, 74, 82, 0.16);
 }
 
 .act-btn .icon {
@@ -722,11 +754,9 @@ body > .search-panel.is-open {
   clip: rect(0 0 0 0);
 }
 
-/* Beside the buttons, or under them where there is no room. Empty, it takes no space. */
+/* Empty, it takes no space. */
 .copy-status {
-  flex: 1 1 4rem;
-  margin: 0;
-  min-width: 0;
+  margin: 6px 0 0;
   color: var(--ink-soft);
   font-size: var(--type-meta);
   line-height: 1rem;
@@ -1256,7 +1286,6 @@ legend {
   gap: 8px;
   margin: 8px 0 0;
   padding: 0;
-  width: 100%;
 }
 
 #info-measures > div {
@@ -1578,8 +1607,10 @@ body.search-open .map-chrome.right {
   inset-inline-start: 8px;
   inset-inline-end: auto;
   bottom: auto;
+  /* As wide as its first row: the name, the buttons, and the close button. The rest wraps to that width. */
   width: max-content;
-  max-width: min(268px, calc(100% - 56px));
+  min-width: min(16rem, calc(100% - 56px));
+  max-width: calc(100% - 56px);
   --card-top: 12px;
   --title-line: 1.25rem;
   --title-rise: 1px;
@@ -1606,7 +1637,13 @@ body.search-open .map-chrome.right {
 }
 
 #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
-  max-width: min(268px, calc(100% - 6.75rem));
+  min-width: 0;
+  max-width: calc(100% - 6.75rem);
+}
+
+.info-panel > :not(.card-head, .info-close) {
+  width: 0;
+  min-width: 100%;
 }
 
 .info-panel.is-city #info-meta {
@@ -1755,8 +1792,6 @@ body.search-open .map-chrome.right {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
-  /* Only the title makes room for the close button. */
-  padding-inline-end: calc((var(--close-size) + 10px) / 2 + 4px);
   font-family: var(--serif);
   font-size: 1.05rem;
   font-weight: 600;
@@ -2372,8 +2407,7 @@ body:has(#about[open]) .map-chrome {
   }
 
   #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
-    width: max-content;
-    max-width: calc(50vw - 9rem);
+    max-width: min(22rem, calc(50vw - 9rem));
   }
 
   .map-chrome.bottom-right {
@@ -2438,8 +2472,8 @@ body:has(#about[open]) .map-chrome {
     position: relative;
     top: auto;
     inset-inline-start: auto;
-    width: auto;
-    max-width: none;
+    min-width: 16rem;
+    max-width: clamp(19rem, 30vw, 22rem);
     --title-line: 1.625rem;
     --title-rise: 0px;
   }
@@ -2574,8 +2608,7 @@ body:has(#about[open]) .map-chrome {
   }
 
   #atlas-stage.is-pair ~ .map-chrome.left .info-panel {
-    width: auto;
-    max-width: none;
+    min-width: 16rem;
   }
 
   #atlas-stage.is-pair ~ .map-chrome.left #info-measures > div:not(:last-child) {
@@ -2587,6 +2620,26 @@ body:has(#about[open]) .map-chrome {
   :root {
     --close-size: 44px;
     --bar-button: 44px;
+    --act-size: 28px;
+  }
+
+  /* Takes a tap 44px high, as wide as the neighbours leave room for. The areas meet and don't overlap. */
+  .act-btn::after {
+    position: absolute;
+    inset: -9px -3px;
+    content: "";
+  }
+
+  .act-btn:first-child::after {
+    inset-inline-start: -9px;
+  }
+
+  .act-btn:last-child::after {
+    inset-inline-end: -9px;
+  }
+
+  .card-actions {
+    margin-inline-end: 4px;
   }
 
   .icon-btn,
@@ -2667,31 +2720,6 @@ body:has(#about[open]) .map-chrome {
     inset-inline: auto;
     inset-inline-end: 0;
     width: 16.5rem;
-  }
-
-  .card-actions {
-    gap: 6px;
-    margin-top: 8px;
-  }
-
-  .act-btn {
-    min-width: var(--bar-button);
-    min-height: var(--bar-button);
-    padding: 0 8px;
-  }
-
-  .act-btn::after {
-    content: none;
-  }
-
-  .act-label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-    font-size: var(--type-meta);
-    font-weight: 550;
   }
 }
 

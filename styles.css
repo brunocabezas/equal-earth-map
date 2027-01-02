@@ -681,18 +681,19 @@ body > .search-panel.is-open {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 8px 0 4px;
+  gap: 6px 12px;
+  margin: 6px 0 0;
 }
 
 .act-btn {
   display: inline-flex;
+  position: relative;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: var(--bar-button);
-  min-height: var(--bar-button);
-  padding: 0 8px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--field);
@@ -702,9 +703,15 @@ body > .search-panel.is-open {
   cursor: pointer;
 }
 
+/* The circle is 32px and the area that takes a tap 44px. They sit 12px apart, so the areas meet and don't overlap. */
+.act-btn::after {
+  position: absolute;
+  inset: -7px;
+  content: "";
+}
+
 .act-btn .icon {
-  width: 16px;
-  height: 16px;
+  stroke-width: 1.35;
 }
 
 .act-label {
@@ -715,12 +722,18 @@ body > .search-panel.is-open {
   clip: rect(0 0 0 0);
 }
 
+/* Beside the buttons, or under them where there is no room. Empty, it takes no space. */
 .copy-status {
-  flex: 1 0 100%;
+  flex: 1 1 4rem;
   margin: 0;
-  min-height: 1.2em;
+  min-width: 0;
   color: var(--ink-soft);
   font-size: var(--type-meta);
+  line-height: 1rem;
+}
+
+.copy-status:empty {
+  flex-basis: 0;
 }
 
 .bar-action .action-label {
@@ -2653,6 +2666,21 @@ body:has(#about[open]) .map-chrome {
     inset-inline: auto;
     inset-inline-end: 0;
     width: 16.5rem;
+  }
+
+  .card-actions {
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .act-btn {
+    min-width: var(--bar-button);
+    min-height: var(--bar-button);
+    padding: 0 8px;
+  }
+
+  .act-btn::after {
+    content: none;
   }
 
   .act-label {

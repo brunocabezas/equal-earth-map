@@ -1,9 +1,9 @@
 const ATLAS_ZH: AtlasMessages = {
-  metaTitle: "Equal Earth 投影 — 真实面积互动世界地图集",
+  metaTitle: "Equal Earth Atlas — 真实面积世界地图投影",
   metaDescription:
     "Equal Earth 投影互动地图集：这是等积真实面积世界地图，国家大小不同于墨卡托投影。查看非洲的真实大小，搜索国家和城市，比较各国面积，并下载政治墙图与自然墙图。适合对照常见的墨卡托世界地图，看清陆地的真实比例差异。",
   ogImageAlt: "Equal Earth 投影政治世界地图，国家面积真实，不同于墨卡托",
-  selectedTitle: "{name} — Equal Earth Map",
+  selectedTitle: "{name} — Equal Earth Atlas",
   jsonLdAppDescription:
     "Equal Earth 投影互动地图集。等积真实面积世界地图，不同于墨卡托，并含 Natural Earth 矢量与可下载墙图。",
   jsonLdDatasetDescription:

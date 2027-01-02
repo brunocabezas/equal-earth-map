@@ -1,5 +1,5 @@
 {
-  "name": "Equal Earth Map",
+  "name": "Equal Earth Atlas",
   "short_name": "Equal Earth",
   "description": "Interactive Equal Earth projection atlas: a true-size equal-area world map, unlike Mercator.",
   "start_url": "./",

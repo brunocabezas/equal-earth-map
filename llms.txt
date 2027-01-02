@@ -1,4 +1,4 @@
-# Equal Earth Map
+# Equal Earth Atlas
 https://equalearthatlas.com/
 
 > A free interactive world atlas that uses the Equal Earth projection, an equal-area map. Countries keep their true relative sizes, unlike Mercator web maps.

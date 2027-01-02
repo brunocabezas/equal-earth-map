@@ -389,7 +389,13 @@ html:not(.js) .needs-js {
   color: var(--cream);
 }
 
-.brand p {
+/* Below 900px the whole name would push the buttons' words onto two lines. */
+.brand-more {
+  display: none;
+}
+
+/* On country pages the name is a paragraph too. */
+.brand p:not(.brand-name) {
   display: none;
   margin: 0;
   color: var(--cream-soft);
@@ -2613,8 +2619,14 @@ body:has(#about[open]) .map-chrome {
   }
 }
 
+@media (min-width: 56.25em) {
+  .brand-more {
+    display: inline;
+  }
+}
+
 @media (min-width: 68.8125em) {
-  .brand p {
+  .brand p:not(.brand-name) {
     display: block;
   }
   .label-full {

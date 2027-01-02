@@ -1166,6 +1166,62 @@
       };
     }
 
+    type ShapeSide = Pick<ShapeTrace, "bounds" | "centroid">;
+
+    /** Box, middle and area of the rings left of `middle`, or of those right of it. */
+    function measureSide({ xy, ends }: Outline, middle: number, left: boolean): ShapeSide & { area: number } {
+      let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+      let [sumX, sumY, sumArea, start] = [0, 0, 0, 0];
+      for (const end of ends) {
+        let [lastX, lastY] = [xy[end - 2], xy[end - 1]];
+        for (let i = start; i < end && xy[start] < middle === left; i += 2) {
+          const [x, y] = [xy[i], xy[i + 1]];
+          const cross = lastY * x - lastX * y;
+          sumX += cross * (lastX + x);
+          sumY += cross * (lastY + y);
+          sumArea += cross * 3;
+          [minX, minY] = [Math.min(minX, x), Math.min(minY, y)];
+          [maxX, maxY] = [Math.max(maxX, x), Math.max(maxY, y)];
+          [lastX, lastY] = [x, y];
+        }
+        start = end;
+      }
+      return {
+        bounds: [
+          [minX, minY],
+          [maxX, maxY],
+        ],
+        centroid: sumArea ? [sumX / sumArea, sumY / sumArea] : [(minX + maxX) / 2, (minY + maxY) / 2],
+        area: Math.abs(sumArea),
+      };
+    }
+
+    /**
+     * The edge of the map runs through some countries, such as Russia, and their two sides show at opposite
+     * ends of the map. Returns the box and middle of the larger side: a box around both is as wide as the
+     * world, and their shared middle is far from either. Other countries keep their own box and middle.
+     */
+    function mainSide(shape: ShapeTrace, target: GeoProjection): ShapeSide {
+      const lon = -target.rotate()[0];
+      const middle = target([lon, 0])?.[0];
+      const { xy } = shape.outline;
+      if (middle === undefined || shape.bounds[0][0] >= middle || shape.bounds[1][0] <= middle) return shape;
+      // The points nearest to the middle of the map, on either side of it.
+      let [west, east] = [-1, -1];
+      for (let i = 0; i < xy.length; i += 2) {
+        if (xy[i] < middle) west = west < 0 || xy[i] > xy[west] ? i : west;
+        else east = east < 0 || xy[i] < xy[east] ? i : east;
+      }
+      const fromMiddle = (i: number) => {
+        const turn = Math.abs((target.invert?.([xy[i], xy[i + 1]])?.[0] ?? lon) - lon) % 360;
+        return Math.min(turn, 360 - turn);
+      };
+      // No country is wider than half the globe but Antarctica, and that one crosses the middle too.
+      if (fromMiddle(west) + fromMiddle(east) <= 180) return shape;
+      const [left, right] = [true, false].map((side) => measureSide(shape.outline, middle, side));
+      return left.area > right.area ? left : right;
+    }
+
     /** One path for a shape that is always drawn with every point. */
     function wholePath(shape: ShapeTrace | null) {
       return shape && outlinePath(shape.outline);
@@ -1184,7 +1240,16 @@
         const shape = trace(feature);
         if (!shape) continue;
         const name = feature.properties.name;
-        const item = { feature, name, color: colorFor(name), apparent: scaleForName(name), ...shape };
+        const { bounds: mainBounds, centroid } = mainSide(shape, target);
+        const item = {
+          feature,
+          name,
+          color: colorFor(name),
+          apparent: scaleForName(name),
+          ...shape,
+          mainBounds,
+          centroid,
+        };
         items.push(item);
         byName.set(name, item);
         // World view comes first, so its outline is ready before the paint.
@@ -2475,7 +2540,7 @@
     function framing(feature: CountryFeature) {
       const item = shapes.byName.get(feature.properties.name);
       if (!item) return null;
-      const { bounds, centroid: origin } = item;
+      const { mainBounds: bounds, centroid: origin } = item;
       let inflate = 1;
       if (overlayMode()) {
         const stats = sizeIndex.get(feature.properties.name);

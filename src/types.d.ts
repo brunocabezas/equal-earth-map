@@ -299,8 +299,11 @@ interface CountryCacheItem {
   name: string;
   color: string;
   outline: Outline;
+  /** Middle of the larger side, where the edge of the map runs through the country. */
   centroid: [number, number];
   bounds: [[number, number], [number, number]];
+  /** Box of the larger side, where the edge of the map runs through the country. */
+  mainBounds: [[number, number], [number, number]];
   apparent: number;
 }
 

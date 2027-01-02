@@ -137,7 +137,6 @@
   --control: 36px;
   --close-size: 36px;
   --act-size: 26px;
-  --act-gap: 4px;
   --bar-button: 36px;
   --type-meta: 0.75rem;
   --type-ui: 0.875rem;
@@ -717,7 +716,7 @@ body > .search-panel.is-open {
 /* Takes as much height as a line of the title, so the title and the close button stay level. */
 .card-actions {
   display: flex;
-  gap: var(--act-gap);
+  gap: 4px;
   margin-block: calc(-1 * var(--act-rise));
 }
 
@@ -729,7 +728,8 @@ body > .search-panel.is-open {
   width: var(--act-size);
   height: var(--act-size);
   padding: 0;
-  border: 0;
+  /* Shows in high-contrast mode, which drops the background. */
+  border: 1px solid transparent;
   border-radius: 999px;
   background: rgba(5, 74, 82, 0.08);
   color: var(--ink);
@@ -2621,14 +2621,21 @@ body:has(#about[open]) .map-chrome {
     --close-size: 44px;
     --bar-button: 44px;
     --act-size: 28px;
-    --act-gap: 16px;
   }
 
-  /* The circle is 28px and the area that takes a tap 44px. The areas meet and don't overlap. */
+  /* Takes a tap 44px high, as wide as the neighbours leave room for. The areas meet and don't overlap. */
   .act-btn::after {
     position: absolute;
-    inset: -8px;
+    inset: -9px -3px;
     content: "";
+  }
+
+  .act-btn:first-child::after {
+    inset-inline-start: -9px;
+  }
+
+  .act-btn:last-child::after {
+    inset-inline-end: -9px;
   }
 
   .card-actions {

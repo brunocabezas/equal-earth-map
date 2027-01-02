@@ -736,6 +736,8 @@
     let pairHalves: PairHalf[] = [];
     let baked: ZoomTransform = d3.zoomIdentity;
     let currentTransform: ZoomTransform = d3.zoomIdentity;
+    /** The view that framed the selected country, until the map is moved. */
+    let framedView: ZoomTransform | null = null;
 
     function worldView() {
       return (currentTransform.k || 1) <= 1.05;
@@ -745,8 +747,13 @@
       return worldView();
     }
 
+    function sameView(a: ZoomTransform | null, b: ZoomTransform | null) {
+      return Boolean(a && b && a.k === b.k && Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01);
+    }
+
     function turnBy(deltaLon: number) {
       state.turnLon += deltaLon;
+      framedView = null;
       refreshShapes();
       requestPaint();
     }
@@ -783,6 +790,37 @@
       const y = Math.max(-limit, Math.min(limit, from.y + dy - home.y));
       return d3.zoomIdentity.translate(from.x, home.y + y).scale(from.k);
     }
+
+    /**
+     * Keeps a view moved by hand on the map. The further out, the closer the map stays to the middle of the
+     * stage, and with the whole world in view it sits right there: dragging turns the globe at that zoom, so
+     * nothing else could bring it back. From 1.65x the stripes past the edge of the map can be reached too.
+     */
+    function keepOnMap(view: ZoomTransform) {
+      const lon = state.center - state.turnLon;
+      const origin = projection([lon, 0]);
+      const side = projection([lon + 179.9, 0]);
+      const top = projection([lon, 84]);
+      if (state.proposal === "pair" || !origin || !side || !top) return view;
+      const before = currentTransform;
+      const [home, homeBefore] = [homeView(view.k), homeView(before.k)];
+      const reach = (k: number) => 1.3 * k * Math.max(0, Math.min(1, (k - 1) / 0.65));
+      const kept = (offset: number, offsetBefore: number, half: number) => {
+        const limitBefore = reach(before.k) * half;
+        // A country can be framed further out than this. From there the map eases back instead of jumping.
+        const ease = limitBefore ? Math.max(1, Math.abs(offsetBefore) / limitBefore) : 1;
+        const limit = reach(view.k) * half * ease;
+        return Math.max(-limit, Math.min(limit, offset));
+      };
+      const x = home.x + kept(view.x - home.x, before.x - homeBefore.x, Math.abs(side[0] - origin[0]));
+      // On the way to Mercator there is more map above and below, at any zoom.
+      if (state.proposal === "morph" && state.morphT > 0.001) {
+        return tiltedView(d3.zoomIdentity.translate(x, view.y).scale(view.k), 0);
+      }
+      const y = home.y + kept(view.y - home.y, before.y - homeBefore.y, Math.abs(origin[1] - top[1]));
+      return d3.zoomIdentity.translate(x, y).scale(view.k);
+    }
+
     let hoverName: string | null = null;
     let overlayFrame = 0;
     let pendingPointer: { vx: number; vy: number; sx: number; sy: number } | null = null;
@@ -861,6 +899,7 @@
         return (!event.ctrlKey || event.type === "wheel") && !event.button;
       })
       .wheelDelta(wheelDoublings)
+      .constrain(keepOnMap)
       .on("start", (event) => {
         if (!event.sourceEvent) return;
         interacting = true;
@@ -2024,23 +2063,30 @@
     /**
      * Fits the map to the stage again. The zoom and the place in the middle stay,
      * unless the view is `reset` or the whole map should be `centered` at the same zoom.
+     * At a new size, the whole map stays whole and a country just selected is framed again.
      */
     function layout({
       reset = false,
       centered = false,
       refit = true,
     }: { reset?: boolean; centered?: boolean; refit?: boolean } = {}) {
+      const prev = currentTransform;
+      // Read before the new size: the middle of the old stage isn't the middle of the new one.
+      const lonlat = reset || centered ? null : viewLonLat(prev);
+      const whole = Boolean(projection) && sameView(prev, homeView(prev.k));
+      const framed = sameView(prev, framedView) ? selectedFeature() : null;
       width = stage.clientWidth || atlasView.clientWidth;
       height = stage.clientHeight || atlasView.clientHeight;
       if (refit) fittedStage = null;
-      const prev = currentTransform;
-      const lonlat = reset || centered ? null : viewLonLat(prev);
       const shapesBefore = shapes;
       refreshShapes();
       sizeCanvases();
       let next = d3.zoomIdentity;
-      if (centered) next = homeView(prev.k);
-      else if (!reset) next = shapes === shapesBefore ? prev : ((lonlat && viewOn(lonlat, prev.k)) ?? prev);
+      if (centered || (refit && whole && !reset)) next = homeView(prev.k);
+      else if (!reset && shapes !== shapesBefore) {
+        next = (refit && framed && framing(framed)) || (lonlat && viewOn(lonlat, prev.k)) || prev;
+        if (refit && framed) framedView = next;
+      } else if (!reset) next = prev;
       currentTransform = next;
       d3.select(stage).call(zoom.transform, next);
       requestPaint();
@@ -2425,9 +2471,10 @@
       syncHeadLinks();
     }
 
-    function zoomToFeature(feature: CountryFeature) {
+    /** The transform that puts a country in the middle, with room for its Mercator stripes. */
+    function framing(feature: CountryFeature) {
       const item = shapes.byName.get(feature.properties.name);
-      if (!item) return;
+      if (!item) return null;
       const { bounds, centroid: origin } = item;
       let inflate = 1;
       if (overlayMode()) {
@@ -2441,13 +2488,17 @@
       const dx = Math.max(x1 - x0, 1);
       const dy = Math.max(y1 - y0, 1);
       const scale = Math.max(1.05, Math.min(16, 0.78 / Math.max(dx / width, dy / height)));
-      d3.select(stage).call(
-        zoom.transform,
-        d3.zoomIdentity
-          .translate(width / 2, height / 2)
-          .scale(scale)
-          .translate(-origin[0], -origin[1]),
-      );
+      return d3.zoomIdentity
+        .translate(width / 2, height / 2)
+        .scale(scale)
+        .translate(-origin[0], -origin[1]);
+    }
+
+    function zoomToFeature(feature: CountryFeature) {
+      const view = framing(feature);
+      if (!view) return;
+      framedView = view;
+      d3.select(stage).call(zoom.transform, view);
     }
 
     function zoomToPoint(x: number, y: number, scale: number) {
@@ -2903,6 +2954,7 @@
       if (Math.hypot(dx, turnPointer.dy) > 4) turnMoved = true;
       if (!turnMoved) return;
       state.turnLon = turnPointer.lon + dx * turnPointer.degreesPerPx;
+      framedView = null;
       if (turnFrame) return;
       turnFrame = requestAnimationFrame(() => {
         turnFrame = 0;

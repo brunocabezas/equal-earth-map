@@ -7,6 +7,7 @@
 
 - 2027-01-02: the card is as wide as its first row (name, buttons, close), and the text below wraps to that width. At least 16rem, or the figures would not fit beside their labels. At most 30% of the window, between 19 and 22rem. It was 400px.
 - 2027-01-02: the buttons are icons at every width, without a border, on a slightly darker background. With their words they needed about 320px in English and more in other languages. The words show as tooltips and stay there for screen readers.
+- 2027-01-02: the shared guideline now allows an icon without its word in a crowded overlay (dev-guidelines #26), so `AGENTS.md` lists only the narrower tap areas as an exception.
 - 2027-01-02: where a name leaves no room, the buttons go under it.
 - 2027-01-02: the icons stand 4px apart on phones too. At 16px, which gave each a 44px wide tap area, they looked loose. They now take a tap 32 to 38px wide and 44px high, an exception in `AGENTS.md`.
 - 2027-01-02: the icons keep a transparent border, because high-contrast mode drops backgrounds.

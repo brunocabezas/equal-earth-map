@@ -12,7 +12,7 @@ Curious general public. They arrive because a Mercator map (often Google Maps) m
 
 ## Product Purpose
 
-Equal Earth Map is a free interactive atlas that shows countries at their true relative sizes. Success is two-part: a first-visit aha that Mercator distorts area, then a working atlas they can search, pan, zoom, and compare.
+Equal Earth Atlas is a free interactive atlas that shows countries at their true relative sizes. Success is two-part: a first-visit aha that Mercator distorts area, then a working atlas they can search, pan, zoom, and compare.
 
 ## Positioning
 
@@ -28,7 +28,7 @@ Used in a browser on phone or desktop, often after looking at a conventional web
 - Language switcher: English, Spanish, French, Portuguese, Arabic, Chinese, and Russian. UI chrome, About, and metadata switch; country and city names stay in English until translated place data exists. Each language has its own path (`/`, `/es/`, …). First visit can follow the browser language. No cookies.
 - Each country has its own page, with true area and the Mercator comparison in the HTML.
 - Country areas download as CSV and JSON. Wall maps: Patterson political and BMZ physical sheets as downloads.
-- Public name is Equal Earth / Equal Earth Map. equalearthatlas.com is the URL, not the product name.
+- Public name is Equal Earth Atlas, like the address equalearthatlas.com. Where there is no room, as in the header on a phone, it is Equal Earth. Until January 2027 it was Equal Earth Map.
 - Free: no account, no paywall.
 - Visit counting uses GoatCounter with no cookies. Do not introduce cookie-based analytics for that job.
 - Currently a static HTML/CSS/JS site on GitHub Pages. A backend was not ruled out.
@@ -36,7 +36,7 @@ Used in a browser on phone or desktop, often after looking at a conventional web
 
 ## Brand Commitments
 
-Equal Earth / Equal Earth Map. Equal Earth is the default projection.
+Equal Earth Atlas, or Equal Earth for short. Equal Earth is the default projection.
 
 ## Evidence on Hand
 

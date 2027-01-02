@@ -445,7 +445,7 @@ function stampCountry(html, { copy, meta, row }) {
       </p>
     </article>`;
   let next = html.replace(/<article class="country-static" id="country-static" hidden>[\s\S]*?<\/article>/, article);
-  next = next.replace(/<h1>Equal Earth<\/h1>/, `<p class="brand-name">Equal Earth</p>`);
+  next = next.replace(/<h1>(Equal Earth.*?)<\/h1>/, `<p class="brand-name">$1</p>`);
   return next;
 }
 

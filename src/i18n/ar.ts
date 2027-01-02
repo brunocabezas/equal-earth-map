@@ -1,9 +1,9 @@
 const ATLAS_AR: AtlasMessages = {
-  metaTitle: "مسقط Equal Earth — أطلس عالمي تفاعلي بالحجم الحقيقي",
+  metaTitle: "Equal Earth Atlas — مسقط خريطة العالم بالحجم الحقيقي",
   metaDescription:
     "أطلس تفاعلي بمسقط Equal Earth: خريطة عالم متساوية المساحات بالحجم الحقيقي، بخلاف مركاتور. شاهد الحجم الحقيقي لأفريقيا، ابحث في الخريطة وحمّل خرائط جدارية.",
   ogImageAlt: "خريطة سياسية عالمية بمسقط Equal Earth تُظهر الحجم الحقيقي للدول، بخلاف مركاتور",
-  selectedTitle: "{name} — Equal Earth Map",
+  selectedTitle: "{name} — Equal Earth Atlas",
   jsonLdAppDescription:
     "أطلس تفاعلي بمسقط Equal Earth. خريطة عالم متساوية المساحات بالحجم الحقيقي، بخلاف مركاتور، مع متجهات Natural Earth وخرائط جدارية قابلة للتنزيل.",
   jsonLdDatasetDescription:

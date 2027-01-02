@@ -1,9 +1,9 @@
 const ATLAS_RU: AtlasMessages = {
-  metaTitle: "Проекция Equal Earth — интерактивный атлас истинного размера",
+  metaTitle: "Equal Earth Atlas — проекция мира в истинном размере",
   metaDescription:
     "Атлас Equal Earth: равновеликая карта мира, в отличие от Меркатора. Смотрите истинный размер Африки и ищите страны.",
   ogImageAlt: "Политическая карта мира в проекции Equal Earth с истинными размерами стран, в отличие от Меркатора",
-  selectedTitle: "{name} — Equal Earth Map",
+  selectedTitle: "{name} — Equal Earth Atlas",
   jsonLdAppDescription:
     "Интерактивный атлас в проекции Equal Earth. Равновеликая карта мира истинного размера, в отличие от Меркатора, плюс векторы Natural Earth и настенные карты для скачивания.",
   jsonLdDatasetDescription:

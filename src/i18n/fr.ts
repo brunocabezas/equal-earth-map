@@ -1,10 +1,10 @@
 const ATLAS_FR: AtlasMessages = {
-  metaTitle: "Projection Equal Earth — Atlas mondial à taille réelle",
+  metaTitle: "Equal Earth Atlas — Projection du monde à taille réelle",
   metaDescription:
     "Atlas Equal Earth : carte mondiale à taille réelle, contrairement à Mercator. Voyez l’Afrique à taille réelle et cherchez un pays.",
   ogImageAlt:
     "Carte politique mondiale en projection Equal Earth avec la taille réelle des pays, contrairement à Mercator",
-  selectedTitle: "{name} — Equal Earth Map",
+  selectedTitle: "{name} — Equal Earth Atlas",
   jsonLdAppDescription:
     "Atlas interactif en projection Equal Earth. Carte mondiale à taille réelle, équivalente, contrairement à Mercator, plus les vecteurs Natural Earth et des cartes murales téléchargeables.",
   jsonLdDatasetDescription:

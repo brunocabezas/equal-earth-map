@@ -790,6 +790,37 @@
       const y = Math.max(-limit, Math.min(limit, from.y + dy - home.y));
       return d3.zoomIdentity.translate(from.x, home.y + y).scale(from.k);
     }
+
+    /**
+     * Keeps a view moved by hand on the map. The further out, the closer the map stays to the middle of the
+     * stage, and with the whole world in view it sits right there: dragging turns the globe at that zoom, so
+     * nothing else could bring it back. From 1.65x the stripes past the edge of the map can be reached too.
+     */
+    function keepOnMap(view: ZoomTransform) {
+      const lon = state.center - state.turnLon;
+      const origin = projection([lon, 0]);
+      const side = projection([lon + 179.9, 0]);
+      const top = projection([lon, 84]);
+      if (state.proposal === "pair" || !origin || !side || !top) return view;
+      const before = currentTransform;
+      const [home, homeBefore] = [homeView(view.k), homeView(before.k)];
+      const reach = (k: number) => 1.3 * k * Math.max(0, Math.min(1, (k - 1) / 0.65));
+      const kept = (offset: number, offsetBefore: number, half: number) => {
+        const limitBefore = reach(before.k) * half;
+        // A country can be framed further out than this. From there the map eases back instead of jumping.
+        const ease = limitBefore ? Math.max(1, Math.abs(offsetBefore) / limitBefore) : 1;
+        const limit = reach(view.k) * half * ease;
+        return Math.max(-limit, Math.min(limit, offset));
+      };
+      const x = home.x + kept(view.x - home.x, before.x - homeBefore.x, Math.abs(side[0] - origin[0]));
+      // On the way to Mercator there is more map above and below, at any zoom.
+      if (state.proposal === "morph" && state.morphT > 0.001) {
+        return tiltedView(d3.zoomIdentity.translate(x, view.y).scale(view.k), 0);
+      }
+      const y = home.y + kept(view.y - home.y, before.y - homeBefore.y, Math.abs(origin[1] - top[1]));
+      return d3.zoomIdentity.translate(x, y).scale(view.k);
+    }
+
     let hoverName: string | null = null;
     let overlayFrame = 0;
     let pendingPointer: { vx: number; vy: number; sx: number; sy: number } | null = null;
@@ -868,6 +899,7 @@
         return (!event.ctrlKey || event.type === "wheel") && !event.button;
       })
       .wheelDelta(wheelDoublings)
+      .constrain(keepOnMap)
       .on("start", (event) => {
         if (!event.sourceEvent) return;
         interacting = true;

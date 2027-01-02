@@ -1092,55 +1092,62 @@
       return turn > Math.PI ? turn - 2 * Math.PI : turn < -Math.PI ? turn + 2 * Math.PI : turn;
     }
 
+    type ShapeSide = Pick<ShapeTrace, "bounds" | "centroid">;
+
+    /** Box, middle and area of a shape, or of its rings on one side of `middle` only. */
+    function measureRings(xy: ArrayLike<number>, ends: number[], middle = 0, left?: boolean) {
+      let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+      let [sumX, sumY, sumArea, start] = [0, 0, 0, 0];
+      for (const end of ends) {
+        if (left === undefined || xy[start] < middle === left) {
+          let lastX = xy[end - 2];
+          let lastY = xy[end - 1];
+          for (let i = start; i < end; i += 2) {
+            const x = xy[i];
+            const y = xy[i + 1];
+            const cross = lastY * x - lastX * y;
+            sumX += cross * (lastX + x);
+            sumY += cross * (lastY + y);
+            sumArea += cross * 3;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            lastX = x;
+            lastY = y;
+          }
+        }
+        start = end;
+      }
+      const side: ShapeSide = {
+        bounds: [
+          [minX, minY],
+          [maxX, maxY],
+        ],
+        centroid: sumArea ? [sumX / sumArea, sumY / sumArea] : [(minX + maxX) / 2, (minY + maxY) / 2],
+      };
+      return { side, area: Math.abs(sumArea) };
+    }
+
     /**
-     * Returns a function that projects one shape and collects its outline, bounds and
-     * centroid in the same pass. d3's `bounds()` and `centroid()` would each project it again.
+     * Returns a function that projects one shape once, and takes its outline, bounds and centroid
+     * from the same points. d3's `bounds()` and `centroid()` would each project it again.
      */
     function shapeTracer(target: GeoProjection) {
       let xy: number[] = [];
       let ends: number[] = [];
       let closed = false;
-      let minX = 0,
-        minY = 0,
-        maxX = 0,
-        maxY = 0;
-      let startX = 0,
-        startY = 0,
-        lastX = 0,
-        lastY = 0;
-      let sumX = 0,
-        sumY = 0,
-        sumArea = 0;
-      const addPoint = (x: number, y: number) => {
-        xy.push(x, y);
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-        lastX = x;
-        lastY = y;
-      };
-      const addEdge = (x: number, y: number) => {
-        const cross = lastY * x - lastX * y;
-        sumX += cross * (lastX + x);
-        sumY += cross * (lastY + y);
-        sumArea += cross * 3;
-      };
       const draw = d3.geoPath(target, {
         beginPath() {},
         moveTo(x, y) {
           if (xy.length) ends.push(xy.length);
-          startX = x;
-          startY = y;
-          addPoint(x, y);
+          xy.push(x, y);
         },
         lineTo(x, y) {
-          addEdge(x, y);
-          addPoint(x, y);
+          xy.push(x, y);
         },
         closePath() {
           closed = true;
-          addEdge(startX, startY);
         },
         // Only for points, which the map draws itself.
         arc() {},
@@ -1149,50 +1156,10 @@
         xy = [];
         ends = [];
         closed = false;
-        minX = minY = Infinity;
-        maxX = maxY = -Infinity;
-        sumX = sumY = sumArea = 0;
         draw(object);
         if (!xy.length) return null;
         ends.push(xy.length);
-        return {
-          outline: { xy: new Float32Array(xy), ends, closed, paths: [] },
-          bounds: [
-            [minX, minY],
-            [maxX, maxY],
-          ],
-          centroid: sumArea ? [sumX / sumArea, sumY / sumArea] : [(minX + maxX) / 2, (minY + maxY) / 2],
-        };
-      };
-    }
-
-    type ShapeSide = Pick<ShapeTrace, "bounds" | "centroid">;
-
-    /** Box, middle and area of the rings left of `middle`, or of those right of it. */
-    function measureSide({ xy, ends }: Outline, middle: number, left: boolean): ShapeSide & { area: number } {
-      let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
-      let [sumX, sumY, sumArea, start] = [0, 0, 0, 0];
-      for (const end of ends) {
-        let [lastX, lastY] = [xy[end - 2], xy[end - 1]];
-        for (let i = start; i < end && xy[start] < middle === left; i += 2) {
-          const [x, y] = [xy[i], xy[i + 1]];
-          const cross = lastY * x - lastX * y;
-          sumX += cross * (lastX + x);
-          sumY += cross * (lastY + y);
-          sumArea += cross * 3;
-          [minX, minY] = [Math.min(minX, x), Math.min(minY, y)];
-          [maxX, maxY] = [Math.max(maxX, x), Math.max(maxY, y)];
-          [lastX, lastY] = [x, y];
-        }
-        start = end;
-      }
-      return {
-        bounds: [
-          [minX, minY],
-          [maxX, maxY],
-        ],
-        centroid: sumArea ? [sumX / sumArea, sumY / sumArea] : [(minX + maxX) / 2, (minY + maxY) / 2],
-        area: Math.abs(sumArea),
+        return { outline: { xy: new Float32Array(xy), ends, closed, paths: [] }, ...measureRings(xy, ends).side };
       };
     }
 
@@ -1204,22 +1171,18 @@
     function mainSide(shape: ShapeTrace, target: GeoProjection): ShapeSide {
       const lon = -target.rotate()[0];
       const middle = target([lon, 0])?.[0];
-      const { xy } = shape.outline;
       if (middle === undefined || shape.bounds[0][0] >= middle || shape.bounds[1][0] <= middle) return shape;
-      // The points nearest to the middle of the map, on either side of it.
-      let [west, east] = [-1, -1];
-      for (let i = 0; i < xy.length; i += 2) {
-        if (xy[i] < middle) west = west < 0 || xy[i] > xy[west] ? i : west;
-        else east = east < 0 || xy[i] < xy[east] ? i : east;
-      }
-      const fromMiddle = (i: number) => {
-        const turn = Math.abs((target.invert?.([xy[i], xy[i + 1]])?.[0] ?? lon) - lon) % 360;
+      const { xy, ends } = shape.outline;
+      const [left, right] = [true, false].map((side) => measureRings(xy, ends, middle, side));
+      // It crosses the middle of the map, so it is in one piece. Antarctica always does.
+      if (left.side.bounds[1][0] > middle || right.side.bounds[0][0] < middle) return shape;
+      const fromMiddle = ({ side }: typeof left) => {
+        const turn = Math.abs((target.invert?.(side.centroid)?.[0] ?? lon) - lon) % 360;
         return Math.min(turn, 360 - turn);
       };
-      // No country is wider than half the globe but Antarctica, and that one crosses the middle too.
-      if (fromMiddle(west) + fromMiddle(east) <= 180) return shape;
-      const [left, right] = [true, false].map((side) => measureSide(shape.outline, middle, side));
-      return left.area > right.area ? left : right;
+      // No other country is wider than half the globe, so its two sides are this far apart only at the edge.
+      if (fromMiddle(left) + fromMiddle(right) <= 180) return shape;
+      return left.area > right.area ? left.side : right.side;
     }
 
     /** One path for a shape that is always drawn with every point. */
@@ -1390,21 +1353,14 @@
       return ratio >= 1 ? ratio : 1 / ratio;
     }
 
-    function itemCentroid(item: CountryCacheItem) {
-      if (validPoint(item.centroid)) return item.centroid;
-      const b = item.bounds;
-      const mid: [number, number] = [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
-      return validPoint(mid) ? mid : null;
-    }
-
     function pointInPath2d(path2d: Path2D, xy: [number, number]) {
       return mapCtx.isPointInPath(path2d, xy[0] * dpr, xy[1] * dpr, "evenodd");
     }
 
     function ghostHideData(item: CountryCacheItem): OverlayGhost | null {
       const scale = item.apparent;
-      const centroid = itemCentroid(item);
-      if (!scale || !validPoint(centroid)) return null;
+      const centroid = item.centroid;
+      if (!scale) return null;
       const [[x0, y0], [x1, y1]] = item.bounds;
       const sx0 = centroid[0] + (x0 - centroid[0]) * scale;
       const sy0 = centroid[1] + (y0 - centroid[1]) * scale;
@@ -1536,8 +1492,8 @@
       { clipPath = null }: { clipPath?: Path2D | null } = {},
     ) {
       const apparent = item.apparent;
-      const centroid = itemCentroid(item);
-      if (!apparent || !validPoint(centroid)) return 0;
+      const centroid = item.centroid;
+      if (!apparent) return 0;
       ctx.save();
       if (clipPath) ctx.clip(clipPath, "evenodd");
       ctx.translate(centroid[0], centroid[1]);
@@ -1611,8 +1567,8 @@
     }
 
     function apparentMatrix(item: CountryCacheItem) {
-      const centroid = itemCentroid(item);
-      if (!item.apparent || !validPoint(centroid)) return null;
+      const centroid = item.centroid;
+      if (!item.apparent) return null;
       return new DOMMatrix()
         .translate(centroid[0], centroid[1])
         .scale(item.apparent, item.apparent)
@@ -2546,17 +2502,34 @@
         const stats = sizeIndex.get(feature.properties.name);
         if (stats && stats.ratio != null && stats.ratio > 1.12) inflate = Math.sqrt(stats.ratio);
       }
-      const x0 = origin[0] + (bounds[0][0] - origin[0]) * inflate;
-      const y0 = origin[1] + (bounds[0][1] - origin[1]) * inflate;
-      const x1 = origin[0] + (bounds[1][0] - origin[0]) * inflate;
-      const y1 = origin[1] + (bounds[1][1] - origin[1]) * inflate;
-      const dx = Math.max(x1 - x0, 1);
-      const dy = Math.max(y1 - y0, 1);
-      const scale = Math.max(1.05, Math.min(16, 0.78 / Math.max(dx / width, dy / height)));
+      const open = openStage();
+      const [top, bottom] = open ?? [0, height];
+      const [[left, upper], [right, lower]] = bounds;
+      const fit = 1 / Math.max((right - left) / width, (lower - upper) / (bottom - top), 1 / width);
+      // On a phone the country itself fills the space, and wide stripes can run off the sides.
+      const room = open ? Math.min(0.9 * fit, (1.3 * fit) / inflate) : (0.78 * fit) / inflate;
+      const scale = Math.max(1.05, Math.min(16, room));
+      let [x, y] = origin;
+      if (open) {
+        // Its middle goes in the middle, unless that would push an end out of the space.
+        const [halfWidth, halfHeight] = [(0.475 * width) / scale, (0.475 * (bottom - top)) / scale];
+        x = Math.max(right - halfWidth, Math.min(left + halfWidth, x));
+        y = Math.max(lower - halfHeight, Math.min(upper + halfHeight, y));
+      }
       return d3.zoomIdentity
-        .translate(width / 2, height / 2)
+        .translate(width / 2, (top + bottom) / 2)
         .scale(scale)
-        .translate(-origin[0], -origin[1]);
+        .translate(-x, -y);
+    }
+
+    /** Top and bottom of what the place card and the controls leave free on a phone, where they cover its width. */
+    function openStage(): [number, number] | null {
+      const card = info.getBoundingClientRect();
+      if (info.hidden || state.proposal === "pair" || card.width < width * 0.5) return null;
+      const { top, bottom } = stage.getBoundingClientRect();
+      const controls = requireElement("legend-home").getBoundingClientRect();
+      const end = controls.height ? controls.top : bottom;
+      return end - card.bottom > height * 0.2 ? [card.bottom - top, end - top] : null;
     }
 
     function zoomToFeature(feature: CountryFeature) {
